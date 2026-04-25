@@ -1,0 +1,363 @@
+{
+  "version": "1.0",
+  "description": "Catálogo único de herramientas Revit MCP. Lo leen tanto el servidor TypeScript (modo externo) como el add-in C# (chat interno Revit AI). Cada entrada describe nombre, categoría, sinónimos para búsqueda y JSON Schema de entrada.",
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Verifica que Revit y el add-in estén respondiendo. Devuelve la versión y el documento activo.",
+      "category": "project",
+      "tags": ["ping", "salud", "health", "estado", "status", "test"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "launch_revit",
+      "description": "Lanza Revit si no está corriendo y espera a que el add-in esté listo.",
+      "category": "project",
+      "tags": ["launch", "abrir revit", "iniciar", "start"],
+      "input_schema": { "type": "object", "properties": { "version": { "type": "string", "description": "Versión Revit (default 2027)" } }, "required": [] }
+    },
+    {
+      "name": "list_templates",
+      "description": "Lista las plantillas .rte instaladas en Revit.",
+      "category": "project",
+      "tags": ["template", "plantilla", "rte"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "new_project",
+      "description": "Crea un nuevo proyecto desde una plantilla y lo abre.",
+      "category": "project",
+      "tags": ["new project", "nuevo proyecto", "crear proyecto"],
+      "input_schema": { "type": "object", "properties": { "template_path": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "open_project",
+      "description": "Abre un archivo .rvt existente y lo activa.",
+      "category": "project",
+      "tags": ["open", "abrir", "rvt"],
+      "input_schema": { "type": "object", "properties": { "path": { "type": "string" } }, "required": ["path"] }
+    },
+    {
+      "name": "save_project",
+      "description": "Guarda el documento activo. Si se da 'path' hace SaveAs.",
+      "category": "project",
+      "tags": ["save", "guardar", "save as"],
+      "input_schema": { "type": "object", "properties": { "path": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "list_levels",
+      "description": "Lista los niveles del documento activo, ordenados por elevación.",
+      "category": "project",
+      "tags": ["level", "nivel", "elevación", "planta"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "create_level",
+      "description": "Crea un nivel a una elevación dada (mm).",
+      "category": "project",
+      "tags": ["level", "nivel", "crear nivel", "create level"],
+      "input_schema": { "type": "object", "properties": { "elevation_mm": { "type": "number" }, "name": { "type": "string" } }, "required": ["elevation_mm"] }
+    },
+    {
+      "name": "create_wall",
+      "description": "Crea un muro recto entre dos puntos (mm) sobre un nivel.",
+      "category": "modeling",
+      "tags": ["wall", "muro", "pared", "create wall", "crear muro"],
+      "input_schema": { "type": "object", "properties": { "x1": { "type": "number" }, "y1": { "type": "number" }, "x2": { "type": "number" }, "y2": { "type": "number" }, "height_mm": { "type": "number" }, "level_name": { "type": "string" } }, "required": ["x1", "y1", "x2", "y2"] }
+    },
+    {
+      "name": "create_wall_chain",
+      "description": "Crea una cadena de muros conectados a partir de una lista de puntos.",
+      "category": "modeling",
+      "tags": ["wall chain", "muros", "polilínea", "perimeter", "perímetro"],
+      "input_schema": { "type": "object", "properties": { "points": { "type": "array", "items": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["x_mm", "y_mm"] } }, "height_mm": { "type": "number" }, "closed": { "type": "boolean" }, "level_name": { "type": "string" } }, "required": ["points"] }
+    },
+    {
+      "name": "create_rectangular_room_walls",
+      "description": "Crea los 4 muros de una habitación rectangular.",
+      "category": "modeling",
+      "tags": ["rectangular", "habitación", "rectángulo", "room walls", "cuarto"],
+      "input_schema": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "width_mm": { "type": "number" }, "depth_mm": { "type": "number" }, "height_mm": { "type": "number" }, "level_name": { "type": "string" } }, "required": ["x_mm", "y_mm", "width_mm", "depth_mm"] }
+    },
+    {
+      "name": "create_floor",
+      "description": "Crea un piso a partir de un contorno cerrado en planta (mm).",
+      "category": "modeling",
+      "tags": ["floor", "piso", "losa", "slab"],
+      "input_schema": { "type": "object", "properties": { "boundary": { "type": "array", "items": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["x_mm", "y_mm"] } }, "level_name": { "type": "string" }, "floor_type_name": { "type": "string" } }, "required": ["boundary"] }
+    },
+    {
+      "name": "create_roof_by_footprint",
+      "description": "Crea una cubierta plana a partir de un contorno cerrado en planta.",
+      "category": "modeling",
+      "tags": ["roof", "techo", "cubierta", "tejado"],
+      "input_schema": { "type": "object", "properties": { "boundary": { "type": "array", "items": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["x_mm", "y_mm"] } }, "level_name": { "type": "string" }, "roof_type_name": { "type": "string" } }, "required": ["boundary"] }
+    },
+    {
+      "name": "create_ceiling",
+      "description": "Crea un cielo (ceiling) a partir de un contorno cerrado.",
+      "category": "modeling",
+      "tags": ["ceiling", "cielo", "plafón", "cielo raso"],
+      "input_schema": { "type": "object", "properties": { "boundary": { "type": "array", "items": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["x_mm", "y_mm"] } }, "level_name": { "type": "string" }, "ceiling_type_name": { "type": "string" }, "height_offset_mm": { "type": "number" } }, "required": ["boundary"] }
+    },
+    {
+      "name": "create_floors_from_rooms",
+      "description": "Crea un piso debajo de cada habitación de un nivel siguiendo su contorno.",
+      "category": "modeling",
+      "tags": ["floor", "rooms", "habitaciones", "auto piso"],
+      "input_schema": { "type": "object", "properties": { "level_name": { "type": "string" }, "floor_type_name": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "create_room",
+      "description": "Crea una habitación en un punto del nivel.",
+      "category": "modeling",
+      "tags": ["room", "habitación", "cuarto", "ambiente"],
+      "input_schema": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "level_name": { "type": "string" }, "name": { "type": "string" }, "number": { "type": "string" } }, "required": ["x_mm", "y_mm"] }
+    },
+    {
+      "name": "auto_create_rooms_from_walls",
+      "description": "Detecta regiones cerradas por muros en un nivel y coloca habitaciones automáticamente.",
+      "category": "modeling",
+      "tags": ["auto rooms", "auto habitaciones", "rooms automatic"],
+      "input_schema": { "type": "object", "properties": { "level_name": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "delete_element",
+      "description": "Elimina un elemento por su ElementId.",
+      "category": "elements",
+      "tags": ["delete", "borrar", "eliminar", "remove"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" } }, "required": ["element_id"] }
+    },
+    {
+      "name": "delete_elements",
+      "description": "Elimina varios elementos en una sola transacción.",
+      "category": "elements",
+      "tags": ["delete", "borrar varios", "delete many"],
+      "input_schema": { "type": "object", "properties": { "element_ids": { "type": "array", "items": { "type": "number" } } }, "required": ["element_ids"] }
+    },
+    {
+      "name": "move_element",
+      "description": "Mueve un elemento por un vector (dx, dy, dz) en mm.",
+      "category": "elements",
+      "tags": ["move", "mover", "desplazar", "translate"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "dx_mm": { "type": "number" }, "dy_mm": { "type": "number" }, "dz_mm": { "type": "number" } }, "required": ["element_id", "dx_mm", "dy_mm"] }
+    },
+    {
+      "name": "copy_element",
+      "description": "Copia un elemento desplazado por un vector. Devuelve nuevos ids.",
+      "category": "elements",
+      "tags": ["copy", "copiar", "duplicar"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "dx_mm": { "type": "number" }, "dy_mm": { "type": "number" }, "dz_mm": { "type": "number" } }, "required": ["element_id", "dx_mm", "dy_mm"] }
+    },
+    {
+      "name": "rotate_element",
+      "description": "Rota un elemento alrededor de un eje vertical (Z).",
+      "category": "elements",
+      "tags": ["rotate", "rotar", "girar"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "center_x_mm": { "type": "number" }, "center_y_mm": { "type": "number" }, "angle_degrees": { "type": "number" } }, "required": ["element_id", "center_x_mm", "center_y_mm", "angle_degrees"] }
+    },
+    {
+      "name": "mirror_element",
+      "description": "Refleja un elemento respecto a un plano vertical definido por dos puntos.",
+      "category": "elements",
+      "tags": ["mirror", "espejo", "reflejar", "simetría"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "plane_x1_mm": { "type": "number" }, "plane_y1_mm": { "type": "number" }, "plane_x2_mm": { "type": "number" }, "plane_y2_mm": { "type": "number" }, "copy": { "type": "boolean" } }, "required": ["element_id", "plane_x1_mm", "plane_y1_mm", "plane_x2_mm", "plane_y2_mm"] }
+    },
+    {
+      "name": "get_element_by_id",
+      "description": "Devuelve metadata básica de un elemento (nombre, categoría, tipo, nivel).",
+      "category": "inspection",
+      "tags": ["element", "info", "metadata", "get element"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" } }, "required": ["element_id"] }
+    },
+    {
+      "name": "get_elements_by_category",
+      "description": "Devuelve todos los elementos de una categoría (ej. 'Walls', 'Doors').",
+      "category": "inspection",
+      "tags": ["category", "categoría", "list", "find"],
+      "input_schema": { "type": "object", "properties": { "category": { "type": "string" }, "include_types": { "type": "boolean" } }, "required": ["category"] }
+    },
+    {
+      "name": "get_element_parameters",
+      "description": "Devuelve todos los parámetros de un elemento.",
+      "category": "inspection",
+      "tags": ["parameters", "parámetros", "properties", "propiedades"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" } }, "required": ["element_id"] }
+    },
+    {
+      "name": "set_element_parameter",
+      "description": "Asigna el valor de un parámetro de un elemento por nombre.",
+      "category": "inspection",
+      "tags": ["parameter", "parámetro", "set", "asignar"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "parameter_name": { "type": "string" }, "value": {} }, "required": ["element_id", "parameter_name", "value"] }
+    },
+    {
+      "name": "get_element_geometry",
+      "description": "Devuelve bounding box y punto/curva de ubicación de un elemento.",
+      "category": "inspection",
+      "tags": ["geometry", "geometría", "bounding box", "location"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" } }, "required": ["element_id"] }
+    },
+    {
+      "name": "list_family_types",
+      "description": "Lista los tipos de familia cargados, opcionalmente por categoría.",
+      "category": "family",
+      "tags": ["family", "familia", "type", "tipo", "symbols"],
+      "input_schema": { "type": "object", "properties": { "category": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "load_family",
+      "description": "Carga un archivo .rfa al proyecto.",
+      "category": "family",
+      "tags": ["load family", "rfa", "cargar familia"],
+      "input_schema": { "type": "object", "properties": { "path": { "type": "string" } }, "required": ["path"] }
+    },
+    {
+      "name": "place_family_instance",
+      "description": "Coloca una instancia de familia en un punto del nivel.",
+      "category": "family",
+      "tags": ["place family", "instancia", "colocar familia"],
+      "input_schema": { "type": "object", "properties": { "family_type_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "z_mm": { "type": "number" }, "level_name": { "type": "string" } }, "required": ["family_type_id", "x_mm", "y_mm"] }
+    },
+    {
+      "name": "place_door",
+      "description": "Coloca una puerta en un muro existente.",
+      "category": "hosted",
+      "tags": ["door", "puerta", "place door"],
+      "input_schema": { "type": "object", "properties": { "door_type_id": { "type": "number" }, "host_wall_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["door_type_id", "host_wall_id", "x_mm", "y_mm"] }
+    },
+    {
+      "name": "place_window",
+      "description": "Coloca una ventana en un muro existente.",
+      "category": "hosted",
+      "tags": ["window", "ventana", "place window"],
+      "input_schema": { "type": "object", "properties": { "window_type_id": { "type": "number" }, "host_wall_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "sill_height_mm": { "type": "number" } }, "required": ["window_type_id", "host_wall_id", "x_mm", "y_mm"] }
+    },
+    {
+      "name": "auto_place_doors",
+      "description": "Coloca automáticamente una puerta en el centro de cada muro (o subconjunto).",
+      "category": "hosted",
+      "tags": ["auto doors", "auto puertas", "automatic"],
+      "input_schema": { "type": "object", "properties": { "door_type_id": { "type": "number" }, "wall_ids": { "type": "array", "items": { "type": "number" } }, "level_name": { "type": "string" } }, "required": ["door_type_id"] }
+    },
+    {
+      "name": "auto_place_windows",
+      "description": "Coloca automáticamente una ventana en el centro de cada muro (o subconjunto).",
+      "category": "hosted",
+      "tags": ["auto windows", "auto ventanas", "automatic"],
+      "input_schema": { "type": "object", "properties": { "window_type_id": { "type": "number" }, "wall_ids": { "type": "array", "items": { "type": "number" } }, "level_name": { "type": "string" }, "sill_height_mm": { "type": "number" } }, "required": ["window_type_id"] }
+    },
+    {
+      "name": "list_materials",
+      "description": "Lista todos los materiales del proyecto con id, nombre y color.",
+      "category": "materials",
+      "tags": ["material", "materiales"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "assign_material_to_element",
+      "description": "Asigna un material a un elemento (o capa).",
+      "category": "materials",
+      "tags": ["material", "asignar material", "assign material"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "material_id": { "type": "number" }, "layer_index": { "type": "integer" } }, "required": ["element_id", "material_id"] }
+    },
+    {
+      "name": "list_views",
+      "description": "Lista las vistas del proyecto, opcionalmente por tipo.",
+      "category": "view",
+      "tags": ["view", "vista", "list views"],
+      "input_schema": { "type": "object", "properties": { "view_type": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "create_floor_plan",
+      "description": "Crea una nueva vista de planta para un nivel.",
+      "category": "view",
+      "tags": ["floor plan", "planta", "vista de planta"],
+      "input_schema": { "type": "object", "properties": { "level_name": { "type": "string" }, "view_name": { "type": "string" } }, "required": ["level_name"] }
+    },
+    {
+      "name": "create_section",
+      "description": "Crea una sección entre dos puntos en planta.",
+      "category": "view",
+      "tags": ["section", "sección", "corte"],
+      "input_schema": { "type": "object", "properties": { "x1_mm": { "type": "number" }, "y1_mm": { "type": "number" }, "x2_mm": { "type": "number" }, "y2_mm": { "type": "number" }, "depth_mm": { "type": "number" }, "height_mm": { "type": "number" } }, "required": ["x1_mm", "y1_mm", "x2_mm", "y2_mm"] }
+    },
+    {
+      "name": "create_elevation",
+      "description": "Crea un alzado en un punto. Requiere vista de planta activa.",
+      "category": "view",
+      "tags": ["elevation", "alzado", "fachada"],
+      "input_schema": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "direction_index": { "type": "integer" } }, "required": ["x_mm", "y_mm"] }
+    },
+    {
+      "name": "create_3d_view",
+      "description": "Crea una vista 3D isométrica.",
+      "category": "view",
+      "tags": ["3d", "isometric", "isométrica", "tres dimensiones"],
+      "input_schema": { "type": "object", "properties": { "view_name": { "type": "string" } }, "required": [] }
+    },
+    {
+      "name": "create_dimension",
+      "description": "Crea una cota lineal alineada en la vista activa entre 2+ elementos.",
+      "category": "annotation",
+      "tags": ["dimension", "cota", "acotar", "medir"],
+      "input_schema": { "type": "object", "properties": { "element_ids": { "type": "array", "items": { "type": "number" } } }, "required": ["element_ids"] }
+    },
+    {
+      "name": "create_text_note",
+      "description": "Crea una nota de texto en la vista activa.",
+      "category": "annotation",
+      "tags": ["text", "texto", "nota", "note"],
+      "input_schema": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "text": { "type": "string" } }, "required": ["x_mm", "y_mm", "text"] }
+    },
+    {
+      "name": "create_tag",
+      "description": "Crea una etiqueta sobre un elemento en la vista activa.",
+      "category": "annotation",
+      "tags": ["tag", "etiqueta", "etiquetar"],
+      "input_schema": { "type": "object", "properties": { "element_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["element_id"] }
+    },
+    {
+      "name": "create_sheet",
+      "description": "Crea una nueva lámina (ViewSheet) usando el primer cajetín cargado.",
+      "category": "documentation",
+      "tags": ["sheet", "lámina", "plano", "drawing"],
+      "input_schema": { "type": "object", "properties": { "number": { "type": "string" }, "name": { "type": "string" } }, "required": ["number", "name"] }
+    },
+    {
+      "name": "place_view_on_sheet",
+      "description": "Coloca una vista existente sobre una lámina.",
+      "category": "documentation",
+      "tags": ["viewport", "lámina", "place view"],
+      "input_schema": { "type": "object", "properties": { "sheet_id": { "type": "number" }, "view_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["sheet_id", "view_id"] }
+    },
+    {
+      "name": "export_pdf",
+      "description": "Exporta vistas/láminas a PDF. Si no hay view_ids, exporta todas las láminas.",
+      "category": "documentation",
+      "tags": ["pdf", "export", "exportar", "imprimir"],
+      "input_schema": { "type": "object", "properties": { "folder": { "type": "string" }, "view_ids": { "type": "array", "items": { "type": "number" } } }, "required": [] }
+    },
+    {
+      "name": "list_revit_warnings",
+      "description": "Lista las advertencias activas del documento.",
+      "category": "validation",
+      "tags": ["warnings", "advertencias", "errores", "review warnings"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "count_elements_by_category",
+      "description": "Cuenta elementos por categoría. Útil para cantidades rápidas.",
+      "category": "validation",
+      "tags": ["count", "cantidad", "quantities", "takeoff"],
+      "input_schema": { "type": "object", "properties": { "categories": { "type": "array", "items": { "type": "string" } } }, "required": [] }
+    },
+    {
+      "name": "generate_house_layout",
+      "description": "Genera la distribución de habitaciones (rectángulos + áreas) para una casa según área y dormitorios. Pure logic, no toca Revit.",
+      "category": "smart",
+      "tags": ["layout", "distribución", "casa", "house", "plan", "generate house"],
+      "input_schema": { "type": "object", "properties": { "area_m2": { "type": "number" }, "bedrooms": { "type": "integer" }, "bathrooms": { "type": "integer" } }, "required": [] }
+    }
+  ]
+}

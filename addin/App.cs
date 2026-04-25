@@ -111,8 +111,9 @@ public sealed class RevitMcpApplication : IExternalApplication
         ChatOrchestrator? orchestrator = null;
         if (config.IsValid)
         {
+            var catalog = ToolCatalog.Load();
             var client = new AnthropicClient(config);
-            orchestrator = new ChatOrchestrator(client, dispatcher);
+            orchestrator = new ChatOrchestrator(client, dispatcher, catalog);
         }
 
         var viewModel = new ChatViewModel(orchestrator, config.IsValid);

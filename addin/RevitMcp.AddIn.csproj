@@ -45,6 +45,13 @@
     <EmbeddedResource Include="Resources\mcp_inactive_16.png" />
   </ItemGroup>
 
+  <!-- Catálogo único de herramientas. Lo lee ToolCatalog en runtime. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\tools_catalog.json">
+      <LogicalName>RevitMcp.AddIn.Resources.tools_catalog.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
   <!-- Despliegue automático al carpeta de add-ins de Revit después de cada build. -->
   <Target Name="DeployAddin" AfterTargets="Build">
     <MakeDir Directories="$(RevitAddinsPath)" />
