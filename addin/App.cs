@@ -105,22 +105,63 @@ public sealed class RevitMcpApplication : IExternalApplication
     /// API key) y registra el DockablePane "Mau Code para Revit". El panel
     /// queda oculto por defecto y se abre desde el botón de la cinta.
     /// </summary>
+    private const string CliSystemPromptAppend =
+        "Estás operando dentro del panel 'Revit AI' de un add-in de Autodesk Revit. " +
+        "El usuario tiene Revit abierto y un MCP llamado 'revit' registrado que expone " +
+        "herramientas para crear/modificar el modelo. PROTOCOLO ESTRICTO:\n" +
+        "• Responde siempre en español natural.\n" +
+        "• Usa search_tools antes de execute_tool. Cada tool tiene risk: low/medium/high.\n" +
+        "• risk=low (list/get/count): ejecuta directamente.\n" +
+        "• risk=medium (crear elementos): describe brevemente y procede.\n" +
+        "• risk=high (delete/move/rotate/mirror/set_parameter/assign_material/save_project/" +
+        "export_pdf): NUNCA ejecutes sin confirmación explícita del usuario en su mensaje " +
+        "más reciente ('sí', 'confirmo', 'ok', 'hazlo'). Si no la hay, lista los " +
+        "elementos afectados y pide confirmación.\n" +
+        "• Las coordenadas se expresan en milímetros.\n" +
+        "• Para 'esto'/'estos': llama get_current_selection primero.";
+
     private static void RegisterMauCodeChat(UIControlledApplication application, CommandDispatcher dispatcher)
     {
         var config = ChatConfig.Load();
-        ChatOrchestrator? orchestrator = null;
+        IChatBackend? backend = null;
+        var welcomeMessage = BuildWelcomeMessage(config);
+
         if (config.IsValid)
         {
-            var catalog = ToolCatalog.Load();
-            var client = new AnthropicClient(config);
-            orchestrator = new ChatOrchestrator(client, dispatcher, catalog);
+            backend = config.Mode switch
+            {
+                ChatMode.Cli => new ClaudeCliClient(config.ClaudeExePath, CliSystemPromptAppend, config.Model),
+                ChatMode.Api => BuildApiBackend(config, dispatcher),
+                _ => null
+            };
         }
 
-        var viewModel = new ChatViewModel(orchestrator, config.IsValid);
+        var viewModel = new ChatViewModel(backend, config.IsValid, welcomeMessage);
         var pane = new ChatPane(viewModel);
         var provider = new ChatPaneProvider(pane);
 
         application.RegisterDockablePane(ChatPaneIds.RevitAIChat, "Revit AI", provider);
+    }
+
+    /// <summary>Construye el backend de modo API (cuando hay API key válida).</summary>
+    private static IChatBackend BuildApiBackend(ChatConfig config, CommandDispatcher dispatcher)
+    {
+        var catalog = ToolCatalog.Load();
+        var client = new AnthropicClient(config);
+        return new ChatOrchestrator(client, dispatcher, catalog);
+    }
+
+    /// <summary>Mensaje de bienvenida según el modo y validez de la configuración.</summary>
+    private static string BuildWelcomeMessage(ChatConfig config)
+    {
+        if (!config.IsValid)
+        {
+            return $"⚠ {config.ValidationMessage}\n" +
+                $"Edita {ChatConfig.GetConfigFilePath()} y reinicia Revit.";
+        }
+        return config.Mode == ChatMode.Cli
+            ? "Revit AI listo (modo CLI con tu suscripción Claude). Pídeme cosas como “lista los niveles” o “crea una habitación de 6×4 m”."
+            : "Revit AI listo (modo API). Pídeme cosas como “lista los niveles” o “crea una habitación de 6×4 m”.";
     }
 
     /// <summary>

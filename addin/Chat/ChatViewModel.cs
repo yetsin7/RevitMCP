@@ -12,34 +12,23 @@ namespace RevitMcp.AddIn.Chat;
 /// </summary>
 public sealed class ChatViewModel : INotifyPropertyChanged
 {
-    private readonly ChatOrchestrator? _orchestrator;
+    private readonly IChatBackend? _backend;
     private readonly bool _isConfigured;
 
     private string _inputText = string.Empty;
     private bool _isBusy;
     private string _statusText = string.Empty;
 
-    public ChatViewModel(ChatOrchestrator? orchestrator, bool isConfigured)
+    public ChatViewModel(IChatBackend? backend, bool isConfigured, string welcomeMessage)
     {
-        _orchestrator = orchestrator;
+        _backend = backend;
         _isConfigured = isConfigured;
         Messages = new ObservableCollection<ChatMessage>();
 
         SendCommand = new RelayCommand(async _ => await SendAsync(), _ => CanSend());
         ResetCommand = new RelayCommand(_ => ResetConversation(), _ => Messages.Count > 0 && !_isBusy);
 
-        if (!_isConfigured)
-        {
-            Messages.Add(new ChatMessage(ChatRole.System,
-                "API key no configurada. Pega tu clave de Anthropic en " +
-                $"{ChatConfig.GetConfigFilePath()} (campo \"api_key\") o define la " +
-                "variable de entorno ANTHROPIC_API_KEY y reinicia Revit."));
-        }
-        else
-        {
-            Messages.Add(new ChatMessage(ChatRole.System,
-                "Revit AI listo. Pídeme cosas como “lista los niveles” o “crea una habitación rectangular de 6×4 m”."));
-        }
+        Messages.Add(new ChatMessage(ChatRole.System, welcomeMessage));
     }
 
     public ObservableCollection<ChatMessage> Messages { get; }
@@ -71,7 +60,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     /// <summary>Envía el mensaje actual del input y procesa la respuesta.</summary>
     private async Task SendAsync()
     {
-        if (_orchestrator is null) return;
+        if (_backend is null) return;
         var text = _inputText.Trim();
         if (string.IsNullOrEmpty(text)) return;
 
@@ -82,7 +71,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
         try
         {
-            var result = await _orchestrator.SendAsync(text).ConfigureAwait(true);
+            var result = await _backend.SendAsync(text).ConfigureAwait(true);
             if (result.ExecutedTools.Count > 0)
             {
                 Messages.Add(new ChatMessage(ChatRole.Tool, $"Herramientas ejecutadas: {string.Join(", ", result.ExecutedTools)}"));
@@ -100,10 +89,10 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Limpia la conversación y reinicia el contexto del orquestador.</summary>
+    /// <summary>Limpia la conversación y reinicia el contexto del backend.</summary>
     private void ResetConversation()
     {
-        _orchestrator?.Reset();
+        _backend?.Reset();
         Messages.Clear();
         Messages.Add(new ChatMessage(ChatRole.System, "Conversación reiniciada."));
     }

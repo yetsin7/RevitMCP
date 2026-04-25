@@ -11,7 +11,7 @@ namespace RevitMcp.AddIn.Chat;
 /// <c>execute_tool</c> se desempaca y se enruta al
 /// <see cref="CommandDispatcher"/>, que corre en el hilo principal.
 /// </summary>
-public sealed class ChatOrchestrator
+public sealed class ChatOrchestrator : IChatBackend
 {
     private const int MaxToolIterations = 12;
 
