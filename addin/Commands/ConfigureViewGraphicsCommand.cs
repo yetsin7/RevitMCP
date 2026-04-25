@@ -111,13 +111,17 @@ public sealed class ConfigureViewGraphicsCommand : IRevitCommand
                 changes.Add($"smooth_edges={model.SmoothEdges}");
             }
 
-            // Siluetas
-            if (arguments.TryGetProperty("silhouettes", out var silProp))
+            // Siluetas (requiere un line style válido; solo desactiva, nunca activa sin ID)
+            if (arguments.TryGetProperty("silhouettes", out var silProp) && !silProp.GetBoolean())
             {
-                var model = view.GetViewDisplayModel();
-                model.EnableSilhouettes = silProp.GetBoolean();
-                view.SetViewDisplayModel(model);
-                changes.Add($"silhouettes={model.EnableSilhouettes}");
+                try
+                {
+                    var model = view.GetViewDisplayModel();
+                    model.EnableSilhouettes = false;
+                    view.SetViewDisplayModel(model);
+                    changes.Add("silhouettes=false");
+                }
+                catch { /* no disponible en esta vista */ }
             }
 
             // Fondo: gradient, sky, none
@@ -165,13 +169,24 @@ public sealed class ConfigureViewGraphicsCommand : IRevitCommand
                 changes.Add("sketchy_lines=updated");
             }
 
-            // Atenuación lejana (depth cueing)
+            // Atenuación lejana (depth cueing) — no disponible en vistas de perspectiva
             if (arguments.TryGetProperty("depth_cueing", out var dcProp))
             {
-                var dc = view.GetDepthCueing();
-                dc.EnableDepthCueing = dcProp.GetBoolean();
-                view.SetDepthCueing(dc);
-                changes.Add($"depth_cueing={dc.EnableDepthCueing}");
+                try
+                {
+                    if (view.CanUseDepthCueing())
+                    {
+                        var dc = view.GetDepthCueing();
+                        dc.EnableDepthCueing = dcProp.GetBoolean();
+                        view.SetDepthCueing(dc);
+                        changes.Add($"depth_cueing={dc.EnableDepthCueing}");
+                    }
+                    else
+                    {
+                        changes.Add("depth_cueing=skipped (not supported by view type)");
+                    }
+                }
+                catch { changes.Add("depth_cueing=skipped"); }
             }
 
             tx.Commit();
