@@ -191,6 +191,7 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new GetElementParametersCommand());
         registry.Register(new SetElementParameterCommand());
         registry.Register(new GetElementGeometryCommand());
+        registry.Register(new GetCurrentSelectionCommand());
 
         // Familias e instancias
         registry.Register(new ListFamilyTypesCommand());

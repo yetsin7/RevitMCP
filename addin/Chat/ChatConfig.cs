@@ -14,7 +14,15 @@ public sealed class ChatConfig
     public string Model { get; init; } = "claude-sonnet-4-6";
     public int MaxTokens { get; init; } = 4096;
 
-    public bool IsValid => !string.IsNullOrWhiteSpace(ApiKey);
+    /// <summary>
+    /// Verifica que haya una API key con forma plausible. Rechaza vacíos,
+    /// el placeholder por defecto y cualquier valor que no parezca clave
+    /// real de Anthropic (deben empezar con "sk-ant-").
+    /// </summary>
+    public bool IsValid =>
+        !string.IsNullOrWhiteSpace(ApiKey)
+        && !ApiKey.Contains("PEGA_AQUI", StringComparison.OrdinalIgnoreCase)
+        && ApiKey.StartsWith("sk-ant-", StringComparison.Ordinal);
 
     /// <summary>Carga la configuración desde las fuentes soportadas.</summary>
     public static ChatConfig Load()

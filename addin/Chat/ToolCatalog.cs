@@ -38,6 +38,7 @@ public sealed class ToolCatalog
                 Name = t.GetProperty("name").GetString() ?? string.Empty,
                 Description = t.GetProperty("description").GetString() ?? string.Empty,
                 Category = t.GetProperty("category").GetString() ?? string.Empty,
+                Risk = t.TryGetProperty("risk", out var r) ? r.GetString() ?? "medium" : "medium",
                 Tags = t.GetProperty("tags").EnumerateArray().Select(x => x.GetString() ?? string.Empty).ToArray(),
                 InputSchema = t.GetProperty("input_schema").Clone()
             });
@@ -102,6 +103,10 @@ public sealed class ToolEntry
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public string Category { get; init; } = string.Empty;
+
+    /// <summary>Nivel de riesgo: "low" (lectura), "medium" (crear), "high" (modificar/borrar).</summary>
+    public string Risk { get; init; } = "medium";
+
     public string[] Tags { get; init; } = Array.Empty<string>();
     public JsonElement InputSchema { get; init; }
 }
