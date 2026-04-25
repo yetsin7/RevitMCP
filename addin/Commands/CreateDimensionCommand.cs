@@ -48,6 +48,17 @@ public sealed class CreateDimensionCommand : IRevitCommand
             var element = doc.GetElement(id);
             if (element is null) { errors.Add($"Elemento {id.Value} no encontrado."); continue; }
 
+            // Para cotas horizontal/vertical, omitir muros cuya orientación no coincida
+            // con el eje de medición (evita referencias inválidas que Revit no puede dimensionar).
+            if (dimTypeStr is "horizontal" or "vertical" && element is Wall orientedWall)
+            {
+                if (!IsWallCompatibleWith(orientedWall, dimTypeStr))
+                {
+                    errors.Add($"Muro {id.Value} omitido: orientación incompatible con cota {dimTypeStr}.");
+                    continue;
+                }
+            }
+
             var resolved = ResolveReference(element, view);
             if (resolved is null) { errors.Add($"Sin referencia válida para {id.Value} ({element.GetType().Name})."); continue; }
 
@@ -101,14 +112,18 @@ public sealed class CreateDimensionCommand : IRevitCommand
         return Line.CreateBound(first + perp * offsetFt, last + perp * offsetFt);
     }
 
-    /// <summary>Línea fija sobre un eje global (horizontal o vertical).</summary>
+    /// <summary>Línea fija sobre un eje global (horizontal o vertical).
+    /// La línea se coloca más allá del elemento más extremo en dirección perp + offset,
+    /// para que quede FUERA del conjunto de elementos, no en el centro.</summary>
     private static Line BuildAxisLine(IList<XYZ> pts, XYZ dir, XYZ perp, double offsetFt)
     {
         var projections = pts.Select(p => p.DotProduct(dir)).ToList();
         var min = projections.Min();
         var max = projections.Max();
-        var perpBase = pts.Select(p => p.DotProduct(perp)).Average();
-        var perpOff = perpBase + offsetFt;
+
+        // Usa el máximo (elemento más extremo) para colocar la cota FUERA del conjunto.
+        var perpMax = pts.Select(p => p.DotProduct(perp)).Max();
+        var perpOff = perpMax + offsetFt;
 
         var start = dir * min + perp * perpOff;
         var end = dir * max + perp * perpOff;
@@ -184,6 +199,19 @@ public sealed class CreateDimensionCommand : IRevitCommand
         }
         catch { /* geometría no disponible fuera del contexto de Revit */ }
         return null;
+    }
+
+    /// <summary>
+    /// Devuelve true si el muro es compatible con el tipo de cota:
+    /// horizontal → muro que corre en Y (cara perpendicular a X)
+    /// vertical   → muro que corre en X (cara perpendicular a Y)
+    /// </summary>
+    private static bool IsWallCompatibleWith(Wall wall, string dimType)
+    {
+        if (wall.Location is not LocationCurve lc) return false;
+        var wallDir = (lc.Curve.GetEndPoint(1) - lc.Curve.GetEndPoint(0)).Normalize();
+        var dominantY = Math.Abs(wallDir.Y) > Math.Abs(wallDir.X);
+        return dimType == "horizontal" ? dominantY : !dominantY;
     }
 
     /// <summary>Busca una cara plana vertical con referencia estable dentro de un sólido.</summary>
