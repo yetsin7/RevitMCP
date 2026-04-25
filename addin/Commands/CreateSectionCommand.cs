@@ -35,6 +35,10 @@ public sealed class CreateSectionCommand : IRevitCommand
 
         var p1 = new XYZ(x1, y1, 0);
         var p2 = new XYZ(x2, y2, 0);
+        if (p1.IsAlmostEqualTo(p2))
+        {
+            throw new ArgumentException("Section points must be different.");
+        }
         var midpoint = (p1 + p2) * 0.5;
         var lineDir = (p2 - p1).Normalize();
         var viewDir = new XYZ(-lineDir.Y, lineDir.X, 0);

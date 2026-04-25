@@ -24,8 +24,8 @@ public sealed class PlaceDoorCommand : IRevitCommand
 
         var doorTypeId = new ElementId(arguments.GetProperty("door_type_id").GetInt64());
         var hostWallId = new ElementId(arguments.GetProperty("host_wall_id").GetInt64());
-        var x = arguments.GetProperty("x_mm").GetDouble() / MillimetersPerFoot;
-        var y = arguments.GetProperty("y_mm").GetDouble() / MillimetersPerFoot;
+        var xMm = arguments.GetProperty("x_mm").GetDouble();
+        var yMm = arguments.GetProperty("y_mm").GetDouble();
 
         if (doc.GetElement(doorTypeId) is not FamilySymbol symbol)
         {
@@ -36,19 +36,23 @@ public sealed class PlaceDoorCommand : IRevitCommand
             throw new InvalidOperationException($"Element {hostWallId.Value} is not a Wall.");
         }
 
-        var level = doc.GetElement(wall.LevelId) as Level
-            ?? throw new InvalidOperationException("Host wall has no associated level.");
-
         FamilyInstance door;
         using (var tx = new Transaction(doc, "MCP — Place Door"))
         {
             tx.Start();
             if (!symbol.IsActive) symbol.Activate();
             doc.Regenerate();
-            door = doc.Create.NewFamilyInstance(new XYZ(x, y, level.Elevation), symbol, wall, level, StructuralType.NonStructural);
+            var insertionPoint = HostedPlacementUtils.ProjectPointToWall(wall, xMm, yMm);
+            door = doc.Create.NewFamilyInstance(insertionPoint, symbol, wall, StructuralType.NonStructural);
             tx.Commit();
         }
 
-        return new { status = "placed", door_id = door.Id.Value, host_wall_id = hostWallId.Value };
+        return new
+        {
+            status = "placed",
+            door_id = door.Id.Value,
+            host_wall_id = hostWallId.Value,
+            label = ElementSummaryBuilder.BuildLabel(doc, door)
+        };
     }
 }

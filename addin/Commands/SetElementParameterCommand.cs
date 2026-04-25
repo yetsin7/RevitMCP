@@ -38,32 +38,16 @@ public sealed class SetElementParameterCommand : IRevitCommand
         using (var tx = new Transaction(doc, $"MCP — Set {parameterName}"))
         {
             tx.Start();
-            ApplyValue(parameter, rawValue);
+            ParameterValueConverter.Apply(parameter, rawValue);
             tx.Commit();
         }
 
-        return new { status = "set", element_id = elementId.Value, parameter_name = parameterName };
-    }
-
-    /// <summary>Aplica el valor convirtiéndolo al tipo de almacenamiento del parámetro.</summary>
-    private static void ApplyValue(Parameter parameter, JsonElement value)
-    {
-        switch (parameter.StorageType)
+        return new
         {
-            case StorageType.String:
-                parameter.Set(value.GetString() ?? string.Empty);
-                break;
-            case StorageType.Integer:
-                parameter.Set(value.ValueKind == JsonValueKind.True ? 1 : value.ValueKind == JsonValueKind.False ? 0 : value.GetInt32());
-                break;
-            case StorageType.Double:
-                parameter.Set(value.GetDouble());
-                break;
-            case StorageType.ElementId:
-                parameter.Set(new ElementId(value.GetInt64()));
-                break;
-            default:
-                throw new NotSupportedException($"Unsupported storage type: {parameter.StorageType}");
-        }
+            status = "set",
+            element_id = elementId.Value,
+            parameter_name = parameterName,
+            label = ElementSummaryBuilder.BuildLabel(doc, element)
+        };
     }
 }

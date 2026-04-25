@@ -40,15 +40,35 @@ public sealed class AssignMaterialToElementCommand : IRevitCommand
             if (doc.GetElement(typeId) is HostObjAttributes hostType)
             {
                 var compound = hostType.GetCompoundStructure();
+                if (compound is null)
+                {
+                    tx.RollBack();
+                    throw new InvalidOperationException("Host type has no compound structure to edit.");
+                }
+                if (layerIndex.Value < 0 || layerIndex.Value >= compound.LayerCount)
+                {
+                    tx.RollBack();
+                    throw new InvalidOperationException($"Layer index {layerIndex.Value} is out of range. Valid range: 0..{compound.LayerCount - 1}.");
+                }
                 compound.SetMaterialId(layerIndex.Value, materialId);
                 hostType.SetCompoundStructure(compound);
                 tx.Commit();
-                return new { status = "assigned_to_layer", element_id = elementId.Value, material_id = materialId.Value, layer_index = layerIndex.Value };
+                return new
+                {
+                    status = "assigned_to_layer",
+                    element_id = elementId.Value,
+                    material_id = materialId.Value,
+                    layer_index = layerIndex.Value,
+                    label = ElementSummaryBuilder.BuildLabel(doc, element)
+                };
             }
         }
 
         // Fallback: asignación por parámetro Material en la instancia/tipo.
-        var matParam = element.LookupParameter("Material") ?? element.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM);
+        var matParam = element.LookupParameter("Material") ??
+            element.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM) ??
+            doc.GetElement(element.GetTypeId())?.LookupParameter("Material") ??
+            doc.GetElement(element.GetTypeId())?.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM);
         if (matParam is null || matParam.IsReadOnly)
         {
             tx.RollBack();
@@ -57,6 +77,12 @@ public sealed class AssignMaterialToElementCommand : IRevitCommand
         matParam.Set(materialId);
         tx.Commit();
 
-        return new { status = "assigned", element_id = elementId.Value, material_id = materialId.Value };
+        return new
+        {
+            status = "assigned",
+            element_id = elementId.Value,
+            material_id = materialId.Value,
+            label = ElementSummaryBuilder.BuildLabel(doc, element)
+        };
     }
 }
