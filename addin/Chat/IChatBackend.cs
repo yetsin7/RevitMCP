@@ -1,5 +1,15 @@
 namespace RevitMcp.AddIn.Chat;
 
+/// <summary>Contrato opcional para backends que reportan progreso en tiempo real.</summary>
+public interface IProgressReporting
+{
+    /// <summary>
+    /// Callback que el backend llama durante la ejecución.
+    /// Prefijo "tool:" indica el nombre de una herramienta que acaba de iniciar.
+    /// </summary>
+    Action<string>? OnProgress { get; set; }
+}
+
 /// <summary>
 /// Contrato común para cualquier motor que el chat pueda usar para
 /// generar respuestas: API directa de Anthropic, CLI de Claude Code,

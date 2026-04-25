@@ -38,4 +38,10 @@ public sealed class ChatMessage
         ChatRole.Tool => "Revit",
         _ => Role.ToString()
     };
+
+    /// <summary>Propiedades bool para bindings directos de Visibility en XAML, evitando DataTriggers.</summary>
+    public bool IsUserMessage => Role == ChatRole.User;
+    public bool IsAssistantMessage => Role == ChatRole.Assistant;
+    public bool IsSystemMessage => Role == ChatRole.System;
+    public bool IsToolCall => Role == ChatRole.Tool;
 }

@@ -78,7 +78,9 @@ public sealed class ClaudeCliClient : IChatBackend
         {
             "-p", userMessage,
             "--output-format", "json",
-            "--append-system-prompt", _systemPromptAppend
+            "--append-system-prompt", _systemPromptAppend,
+            "--dangerously-skip-permissions",
+            "--permission-mode", "bypassPermissions"
         };
         if (!string.IsNullOrWhiteSpace(_model))
         {

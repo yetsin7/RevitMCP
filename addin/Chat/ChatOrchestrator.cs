@@ -11,14 +11,17 @@ namespace RevitMcp.AddIn.Chat;
 /// <c>execute_tool</c> se desempaca y se enruta al
 /// <see cref="CommandDispatcher"/>, que corre en el hilo principal.
 /// </summary>
-public sealed class ChatOrchestrator : IChatBackend
+public sealed class ChatOrchestrator : IChatBackend, IProgressReporting
 {
-    private const int MaxToolIterations = 12;
+    private const int MaxToolIterations = 8;
 
     private readonly AnthropicClient _client;
     private readonly CommandDispatcher _dispatcher;
     private readonly ToolCatalog _catalog;
     private readonly List<object> _conversation = new();
+
+    /// <summary>Callback de progreso en tiempo real — reporta herramientas antes de ejecutarlas.</summary>
+    public Action<string>? OnProgress { get; set; }
 
     public ChatOrchestrator(AnthropicClient client, CommandDispatcher dispatcher, ToolCatalog catalog)
     {
@@ -62,6 +65,7 @@ public sealed class ChatOrchestrator : IChatBackend
                 var toolUseId = block.GetProperty("id").GetString() ?? string.Empty;
                 var input = block.GetProperty("input");
                 executedTools.Add(toolName);
+                OnProgress?.Invoke($"tool:{toolName}");
 
                 var resultText = await HandleToolAsync(toolName, input, cancel).ConfigureAwait(false);
                 toolResults.Add(new { type = "tool_result", tool_use_id = toolUseId, content = resultText });

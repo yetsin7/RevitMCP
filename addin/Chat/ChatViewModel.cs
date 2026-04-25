@@ -1,12 +1,18 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace RevitMcp.AddIn.Chat;
 
-/// <summary>ViewModel del panel Revit AI y su estado de conversación/modelo.</summary>
+/// <summary>ViewModel del panel Revit AI — conversación, selección de modelo y estado de ejecución.</summary>
 public sealed class ChatViewModel : INotifyPropertyChanged
 {
+    private const string ApprovalGrantMessage =
+        "Sí, autorizo el acceso a las herramientas de Revit para continuar en este panel.";
+    private const string ApprovalGrantAllMessage =
+        "Sí a todo. Autorizo todos los comandos de herramientas de Revit durante esta sesión.";
+
     private readonly ChatBackendFactory _backendFactory;
     private readonly string _welcomeMessage;
     private ChatConfig _config;
@@ -19,6 +25,15 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     private bool _hasPendingAction;
     private string _lastError = string.Empty;
     private bool _isRefreshingModels;
+    private bool _hasPendingToolApproval;
+    private string _pendingToolApprovalText = string.Empty;
+    private bool _allowAllToolApprovals;
+    private string _elapsedText = string.Empty;
+    private readonly Stopwatch _stopwatch = new();
+    private CancellationTokenSource? _dismissCts;
+
+    private readonly System.Windows.Threading.Dispatcher _uiDispatcher =
+        System.Windows.Threading.Dispatcher.CurrentDispatcher;
 
     public ChatViewModel(ChatConfig config, ChatBackendFactory backendFactory, string welcomeMessage)
     {
@@ -32,18 +47,23 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         var initialModel = _selectedModel;
 
         Messages = new ObservableCollection<ChatMessage>();
+        TraceLines = new ObservableCollection<string>();
+        TraceLines.CollectionChanged += (_, __) => OnPropertyChanged(nameof(HasExecutionPanel));
+
         RefreshModelOptions();
         _config = _config.WithSelection(_selectedProvider.Provider, _selectedModel);
-        if (!string.Equals(initialModel, _selectedModel, StringComparison.Ordinal))
-        {
-            _config.Save();
-        }
+        if (!string.Equals(initialModel, _selectedModel, StringComparison.Ordinal)) _config.Save();
+
         _backend = _backendFactory.Create(_config);
+        WireProgressCallback();
+
         Messages.Add(new ChatMessage(ChatRole.System, welcomeMessage));
-        if (_backend is null && !string.IsNullOrWhiteSpace(_config.ValidationMessage)) Messages.Add(new ChatMessage(ChatRole.System, _config.ValidationMessage));
+        if (_backend is null && !string.IsNullOrWhiteSpace(_config.ValidationMessage))
+            Messages.Add(new ChatMessage(ChatRole.System, _config.ValidationMessage));
     }
 
     public ObservableCollection<ChatMessage> Messages { get; }
+    public ObservableCollection<string> TraceLines { get; }
     public ObservableCollection<ChatProviderOption> ProviderOptions { get; }
     public ObservableCollection<string> ModelOptions { get; }
 
@@ -85,13 +105,19 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     public bool IsBusy
     {
         get => _isBusy;
-        private set { _isBusy = value; OnPropertyChanged(); }
+        private set { _isBusy = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasExecutionPanel)); }
     }
 
     public string StatusText
     {
         get => _statusText;
         private set { _statusText = value; OnPropertyChanged(); }
+    }
+
+    public string ElapsedText
+    {
+        get => _elapsedText;
+        private set { _elapsedText = value; OnPropertyChanged(); }
     }
 
     public string ActiveModelLabel => SelectedModel == "session-default" ? "sesión local" : SelectedModel;
@@ -102,11 +128,26 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         ChatProvider.OpenAiApi => !string.IsNullOrWhiteSpace(_config.OpenAiApiKey),
         _ => true
     };
+
     public bool HasPendingAction
     {
         get => _hasPendingAction;
         private set { _hasPendingAction = value; OnPropertyChanged(); }
     }
+
+    public bool HasPendingToolApproval
+    {
+        get => _hasPendingToolApproval;
+        private set { _hasPendingToolApproval = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasExecutionPanel)); }
+    }
+
+    public string PendingToolApprovalText
+    {
+        get => _pendingToolApprovalText;
+        private set { _pendingToolApprovalText = value; OnPropertyChanged(); }
+    }
+
+    public bool HasExecutionPanel => IsBusy || HasPendingToolApproval || TraceLines.Count > 0;
 
     /// <summary>Guarda una API key y reconstruye el backend activo.</summary>
     public void SaveApiKey(string apiKey)
@@ -118,7 +159,6 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         OnProviderStateChanged();
     }
 
-    /// <summary>Envía el turno actual junto con adjuntos pendientes del usuario.</summary>
     public Task SendWithAttachmentsAsync(IReadOnlyList<ChatAttachment>? attachments) => SendAsync(attachments);
 
     /// <summary>Arranca una conversación nueva conservando proveedor y modelo.</summary>
@@ -126,7 +166,10 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     {
         _backend?.Reset();
         Messages.Clear();
+        TraceLines.Clear();
+        ElapsedText = string.Empty;
         HasPendingAction = false;
+        HasPendingToolApproval = false;
         Messages.Add(new ChatMessage(ChatRole.System, _welcomeMessage));
     }
 
@@ -134,36 +177,90 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     public void ClearMessages()
     {
         Messages.Clear();
+        TraceLines.Clear();
+        ElapsedText = string.Empty;
         HasPendingAction = false;
+        HasPendingToolApproval = false;
     }
 
-    /// <summary>Envía el mensaje actual y muestra respuesta o error legible.</summary>
-    private async Task SendAsync(IReadOnlyList<ChatAttachment>? attachments = null)
+    /// <summary>Aprueba una solicitud pendiente y opcionalmente la recuerda toda la sesión.</summary>
+    public Task ApproveToolAccessAsync(bool rememberForSession)
+    {
+        if (!HasPendingToolApproval) return Task.CompletedTask;
+        _allowAllToolApprovals = _allowAllToolApprovals || rememberForSession;
+        var prompt = rememberForSession ? ApprovalGrantAllMessage : ApprovalGrantMessage;
+        PendingToolApprovalText = string.Empty;
+        HasPendingToolApproval = false;
+        AppendTrace(rememberForSession ? "Permisos aprobados para toda la sesión." : "Permiso aprobado.");
+        return SendAsync(null, prompt, false, false);
+    }
+
+    /// <summary>Rechaza la solicitud pendiente.</summary>
+    public void RejectToolAccess()
+    {
+        if (!HasPendingToolApproval) return;
+        PendingToolApprovalText = string.Empty;
+        HasPendingToolApproval = false;
+        AppendTrace("Permiso rechazado por el usuario.");
+        Messages.Add(new ChatMessage(ChatRole.System, "No se autorizó el acceso a herramientas de Revit."));
+    }
+
+    // ── Privado ─────────────────────────────────────────────────────────────
+
+    private async Task SendAsync(
+        IReadOnlyList<ChatAttachment>? attachments = null,
+        string? overrideText = null,
+        bool addUserBubble = true,
+        bool allowAutoApproval = true)
     {
         if (_backend is null) return;
-        var text = _inputText.Trim();
+        var text = (overrideText ?? _inputText).Trim();
         if (string.IsNullOrEmpty(text)) return;
 
-        Messages.Add(new ChatMessage(ChatRole.User, text));
-        InputText = string.Empty;
+        // Cancela el auto-dismiss anterior si el usuario envía otro mensaje.
+        _dismissCts?.Cancel();
+
+        if (addUserBubble) Messages.Add(new ChatMessage(ChatRole.User, text));
+        if (overrideText is null) InputText = string.Empty;
+
         IsBusy = true;
         _lastError = string.Empty;
-        StatusText = $"Pensando con {SelectedProvider.DisplayName} · {SelectedModel}...";
+        ElapsedText = string.Empty;
+        _stopwatch.Restart();
+
+        StatusText = $"{SelectedProvider.DisplayName} · {ActiveModelLabel}";
+        AppendTrace(StatusText);
 
         try
         {
             var result = await _backend.SendAsync(text, attachments).ConfigureAwait(true);
+
+            _stopwatch.Stop();
+            var elapsed = _stopwatch.Elapsed.TotalSeconds;
+            ElapsedText = $"{elapsed:F1} s";
+
             if (result.ExecutedTools.Count > 0)
             {
-                Messages.Add(new ChatMessage(ChatRole.Tool, $"Herramientas ejecutadas: {string.Join(", ", result.ExecutedTools)}"));
+                AppendTrace($"✓ {string.Join(", ", result.ExecutedTools)} — {elapsed:F1}s");
             }
+            else
+            {
+                AppendTrace($"Respuesta en {elapsed:F1}s.");
+            }
+
             var formattedText = MessageTextFormatter.Format(result.AssistantText);
+            if (await TryHandleToolApprovalAsync(formattedText, allowAutoApproval).ConfigureAwait(true)) return;
             Messages.Add(new ChatMessage(ChatRole.Assistant, formattedText));
             HasPendingAction = LooksLikeConfirmationRequest(formattedText);
+
+            // Auto-dismiss del panel de ejecución tras 6 segundos.
+            ScheduleDismiss();
         }
         catch (Exception ex)
         {
+            _stopwatch.Stop();
             _lastError = ex.Message;
+            AppendTrace($"Error ({_stopwatch.Elapsed.TotalSeconds:F1}s): {ex.Message}");
             Messages.Add(new ChatMessage(ChatRole.System, $"Error: {ex.Message}"));
         }
         finally
@@ -173,7 +270,50 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Persiste proveedor/modelo y reconstruye el backend.</summary>
+    /// <summary>Desaparece el panel de ejecución 6 segundos después de la respuesta.</summary>
+    private void ScheduleDismiss()
+    {
+        _dismissCts = new CancellationTokenSource();
+        var token = _dismissCts.Token;
+        _ = Task.Delay(6000, token).ContinueWith(t =>
+        {
+            if (t.IsCanceled) return;
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            {
+                TraceLines.Clear();
+                ElapsedText = string.Empty;
+            });
+        }, TaskScheduler.Default);
+    }
+
+    /// <summary>Conecta el callback de progreso al backend si soporta IProgressReporting.</summary>
+    private void WireProgressCallback()
+    {
+        if (_backend is IProgressReporting pr)
+        {
+            pr.OnProgress = OnBackendProgress;
+        }
+    }
+
+    /// <summary>Recibe eventos de progreso del orquestador — siempre llega desde un thread del pool,
+    /// por eso se despacha al hilo de UI antes de tocar las ObservableCollections.</summary>
+    private void OnBackendProgress(string message)
+    {
+        _uiDispatcher.BeginInvoke(() =>
+        {
+            if (message.StartsWith("tool:", StringComparison.Ordinal))
+            {
+                var toolName = message[5..];
+                AppendTrace($"→ {toolName}");
+                Messages.Add(new ChatMessage(ChatRole.Tool, toolName));
+            }
+            else
+            {
+                AppendTrace(message);
+            }
+        });
+    }
+
     private void SaveSelection()
     {
         _config = _config.WithSelection(SelectedProvider.Provider, SelectedModel);
@@ -181,15 +321,13 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         RebuildBackend();
     }
 
-    /// <summary>Reconstruye el backend y avisa si falta configuración.</summary>
     private void RebuildBackend()
     {
         _backend?.Reset();
         _backend = _backendFactory.Create(_config);
+        WireProgressCallback();
         if (_backend is null && !string.IsNullOrWhiteSpace(_config.ValidationMessage))
-        {
             Messages.Add(new ChatMessage(ChatRole.System, _config.ValidationMessage));
-        }
     }
 
     private void RefreshModelOptions(string? preferredModel = null)
@@ -202,14 +340,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             ModelOptions.Add(model);
         }
         var targetModel = preferredModel ?? SelectedModel;
-        if (ModelOptions.Contains(targetModel))
-        {
-            _selectedModel = targetModel;
-        }
-        else
-        {
-            _selectedModel = ModelOptions.FirstOrDefault() ?? SelectedModel;
-        }
+        _selectedModel = ModelOptions.Contains(targetModel)
+            ? targetModel
+            : ModelOptions.FirstOrDefault() ?? SelectedModel;
         _isRefreshingModels = false;
     }
 
@@ -220,12 +353,42 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ActiveModelLabel));
     }
 
-    /// <summary>Detecta si la respuesta del modelo dejó una confirmación pendiente.</summary>
+    private void AppendTrace(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        TraceLines.Add($"{DateTime.Now:HH:mm:ss}  {text}");
+        while (TraceLines.Count > 10) TraceLines.RemoveAt(0);
+    }
+
+    private async Task<bool> TryHandleToolApprovalAsync(string text, bool allowAutoApproval)
+    {
+        if (!LooksLikeToolApprovalRequest(text)) return false;
+        if (_allowAllToolApprovals && allowAutoApproval)
+        {
+            AppendTrace("Aprobación global activa. Reintentando automáticamente.");
+            await SendAsync(null, ApprovalGrantAllMessage, false, false).ConfigureAwait(true);
+            return true;
+        }
+        PendingToolApprovalText =
+            "Revit AI necesita permiso para usar herramientas del MCP de Revit en este panel.";
+        HasPendingToolApproval = true;
+        AppendTrace("Esperando autorización para herramientas de Revit.");
+        return true;
+    }
+
     private static bool LooksLikeConfirmationRequest(string text) =>
         text.Contains("confirm", StringComparison.OrdinalIgnoreCase) ||
         text.Contains("¿", StringComparison.Ordinal) && text.Contains("deseas", StringComparison.OrdinalIgnoreCase);
 
+    private static bool LooksLikeToolApprovalRequest(string text) =>
+        text.Contains("mcp__revit__execute_tool", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("mcp__revit__search_tools", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("acepta los permisos", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("diálogo de autorización", StringComparison.OrdinalIgnoreCase) ||
+        (text.Contains("allow", StringComparison.OrdinalIgnoreCase) &&
+         text.Contains("herramientas de revit", StringComparison.OrdinalIgnoreCase));
+
     public event PropertyChangedEventHandler? PropertyChanged;
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName ?? string.Empty));
+    private void OnPropertyChanged([CallerMemberName] string? name = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name ?? string.Empty));
 }

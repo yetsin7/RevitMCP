@@ -363,11 +363,19 @@
     },
     {
       "name": "create_dimension",
-      "description": "Crea una cota lineal alineada en la vista activa entre 2+ elementos.",
+      "description": "Crea una cota en la vista activa entre 2+ elementos. dimension_type: 'aligned' (defecto, perpendicular a caras — usar en plantas), 'horizontal' (solo eje X), 'vertical' (solo eje Y). offset_mm: distancia positiva = arriba/derecha (defecto 1200).",
       "category": "annotation",
       "risk": "medium",
       "tags": ["dimension", "cota", "acotar", "medir"],
-      "input_schema": { "type": "object", "properties": { "element_ids": { "type": "array", "items": { "type": "number" } } }, "required": ["element_ids"] }
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_ids": { "type": "array", "items": { "type": "number" } },
+          "dimension_type": { "type": "string", "enum": ["aligned", "horizontal", "vertical"], "default": "aligned" },
+          "offset_mm": { "type": "number", "default": 1200 }
+        },
+        "required": ["element_ids"]
+      }
     },
     {
       "name": "create_text_note",
