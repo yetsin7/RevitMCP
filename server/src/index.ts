@@ -65,6 +65,16 @@ server.tool(
 );
 
 server.tool(
+  "create_level",
+  "Crea un nivel a una elevación dada (mm).",
+  {
+    elevation_mm: z.number().describe("Elevación del nivel en milímetros (puede ser negativa)."),
+    name: z.string().optional().describe("Nombre del nivel."),
+  },
+  async (args) => asTextContent(await client.execute("create_level", args)),
+);
+
+server.tool(
   "new_project",
   "Crea un nuevo proyecto desde una plantilla y lo abre.",
   { template_path: z.string().optional().describe("Ruta a una plantilla .rte; usa la default si se omite.") },
@@ -177,6 +187,20 @@ server.tool(
     angle_degrees: z.number().describe("Positivo = sentido antihorario."),
   },
   async (args) => asTextContent(await client.execute("rotate_element", args)),
+);
+
+server.tool(
+  "mirror_element",
+  "Refleja un elemento respecto a un plano vertical definido por dos puntos.",
+  {
+    element_id: z.number(),
+    plane_x1_mm: z.number(),
+    plane_y1_mm: z.number(),
+    plane_x2_mm: z.number(),
+    plane_y2_mm: z.number(),
+    copy: z.boolean().optional().describe("Si true, conserva el original (default false)."),
+  },
+  async (args) => asTextContent(await client.execute("mirror_element", args)),
 );
 
 // ─── Inspección ─────────────────────────────────────────────────────
@@ -503,6 +527,45 @@ server.tool(
     y_mm: z.number().optional(),
   },
   async (args) => asTextContent(await client.execute("place_view_on_sheet", args)),
+);
+
+server.tool(
+  "export_pdf",
+  "Exporta vistas/láminas a PDF. Si no se dan view_ids, exporta todas las láminas.",
+  {
+    folder: z.string().optional().describe("Carpeta de salida; si se omite, %TEMP%."),
+    view_ids: z.array(z.number()).optional().describe("Ids de vistas; si se omite, todas las ViewSheet."),
+  },
+  async (args) => asTextContent(await client.execute("export_pdf", args)),
+);
+
+// ─── Validación / cantidades ─────────────────────────────────────────
+
+server.tool(
+  "list_revit_warnings",
+  "Lista las advertencias activas del documento (Manage → Review Warnings).",
+  {},
+  async () => asTextContent(await client.execute("list_revit_warnings")),
+);
+
+server.tool(
+  "count_elements_by_category",
+  "Cuenta elementos por categoría. Si se da 'categories', solo cuenta esas.",
+  { categories: z.array(z.string()).optional() },
+  async (args) => asTextContent(await client.execute("count_elements_by_category", args)),
+);
+
+// ─── Generadores inteligentes ────────────────────────────────────────
+
+server.tool(
+  "generate_house_layout",
+  "Genera la distribución de habitaciones (rectángulos) para una casa según área y dormitorios. No toca Revit — devuelve datos para que la IA los use con create_wall_chain, place_door, etc.",
+  {
+    area_m2: z.number().optional().describe("Área objetivo total (default 100)."),
+    bedrooms: z.number().int().optional().describe("Número de dormitorios (default 3)."),
+    bathrooms: z.number().int().optional().describe("Número de baños (default 2)."),
+  },
+  async (args) => asTextContent(await client.execute("generate_house_layout", args)),
 );
 
 const transport = new StdioServerTransport();

@@ -166,6 +166,7 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new PingCommand());
         registry.Register(new ListTemplatesCommand());
         registry.Register(new ListLevelsCommand());
+        registry.Register(new CreateLevelCommand());
         registry.Register(new NewProjectCommand());
         registry.Register(new OpenProjectCommand());
         registry.Register(new SaveProjectCommand());
@@ -181,6 +182,7 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new MoveElementCommand());
         registry.Register(new CopyElementCommand());
         registry.Register(new RotateElementCommand());
+        registry.Register(new MirrorElementCommand());
 
         // Inspección
         registry.Register(new GetElementByIdCommand());
@@ -231,5 +233,13 @@ public sealed class RevitMcpApplication : IExternalApplication
         // Documentación
         registry.Register(new CreateSheetCommand());
         registry.Register(new PlaceViewOnSheetCommand());
+        registry.Register(new ExportPdfCommand());
+
+        // Validación / cantidades
+        registry.Register(new ListRevitWarningsCommand());
+        registry.Register(new CountElementsByCategoryCommand());
+
+        // Generadores inteligentes
+        registry.Register(new GenerateHouseLayoutCommand());
     }
 }
