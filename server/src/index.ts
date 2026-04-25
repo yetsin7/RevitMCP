@@ -54,6 +54,7 @@ server.tool(
         name: t.name,
         description: t.description,
         category: t.category,
+        risk: t.risk,
         input_schema: t.input_schema,
       })),
     });

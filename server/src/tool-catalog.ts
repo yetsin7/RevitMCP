@@ -16,6 +16,7 @@ export interface ToolEntry {
   name: string;
   description: string;
   category: string;
+  risk: string;
   tags: string[];
   input_schema: Record<string, unknown>;
 }
