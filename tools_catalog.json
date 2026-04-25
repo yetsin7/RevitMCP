@@ -472,6 +472,37 @@
       "input_schema": { "type": "object", "properties": { "view_id": { "type": "number" }, "display_style": { "type": "string" }, "perspective": { "type": "boolean" }, "activate": { "type": "boolean" } }, "required": [] }
     },
     {
+      "name": "configure_view_graphics",
+      "description": "Configura las opciones de visualización de gráficos de la vista activa: estilo visual, intensidad de luz solar y sombras, sombras solares, fondo degradado/cielo, líneas de croquis, atenuación lejana, suavizado, siluetas y transparencia.",
+      "category": "views",
+      "risk": "low",
+      "tags": ["graphics", "display", "visual", "shadow", "sombra", "light", "luz", "background", "fondo", "sketchy", "croquis", "depth cueing", "atenuación", "transparency", "transparencia", "silhouette", "silueta", "sun", "sol", "rendering", "estilo visual"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id": { "type": "number" },
+          "display_style": { "type": "string", "description": "Wireframe, HiddenLine, Shading, ShadingWithEdges, Rendering, etc." },
+          "detail_level": { "type": "string", "description": "Coarse, Medium, Fine" },
+          "sun_intensity": { "type": "integer", "description": "0-100, slider Sol" },
+          "shadow_intensity": { "type": "integer", "description": "0-100, slider Sombras" },
+          "cast_shadows": { "type": "boolean", "description": "Proyectar sombras solares" },
+          "background": { "type": "string", "description": "gradient, sky, none" },
+          "sky_color": { "type": "string", "description": "Color cielo: '#RRGGBB' o 'R,G,B'" },
+          "horizon_color": { "type": "string", "description": "Color horizonte" },
+          "ground_color": { "type": "string", "description": "Color terreno" },
+          "transparency": { "type": "integer", "description": "0-100" },
+          "smooth_edges": { "type": "boolean" },
+          "silhouettes": { "type": "boolean" },
+          "sketchy_lines": { "type": "boolean" },
+          "sketchy_jitter": { "type": "integer", "description": "0-10" },
+          "sketchy_extension": { "type": "integer", "description": "0-10" },
+          "depth_cueing": { "type": "boolean" },
+          "activate": { "type": "boolean" }
+        },
+        "required": []
+      }
+    },
+    {
       "name": "create_camera_view",
       "description": "Crea una vista de cámara en perspectiva apuntando al edificio desde una dirección cardinal (n, s, e, w, ne, nw, se, sw). Calcula la posición automáticamente. Aplica estilo visual y sombras solares.",
       "category": "views",

@@ -229,5 +229,6 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new AutoDimensionWallsCommand());
         registry.Register(new Configure3DViewCommand());
         registry.Register(new CreateCameraViewCommand());
+        registry.Register(new ConfigureViewGraphicsCommand());
     }
 }
