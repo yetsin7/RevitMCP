@@ -1,0 +1,131 @@
+using System.Reflection;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Autodesk.Revit.UI;
+using RevitMcp.AddIn.Commands;
+using RevitMcp.AddIn.Dispatching;
+using RevitMcp.AddIn.Http;
+
+namespace RevitMcp.AddIn;
+
+/// <summary>
+/// Punto de entrada del add-in. Implementa <see cref="IExternalApplication"/>
+/// para que Revit lo cargue al inicio. Levanta el servidor HTTP local y
+/// registra el <see cref="ExternalEvent"/> que ejecuta los comandos en el
+/// hilo principal de Revit.
+/// </summary>
+public sealed class RevitMcpApplication : IExternalApplication
+{
+    private const int DefaultPort = 8765;
+
+    private HttpServer? _httpServer;
+    private CommandDispatcher? _dispatcher;
+
+    /// <summary>
+    /// Invocado por Revit al arrancar. Inicializa el registro de comandos,
+    /// el dispatcher (vinculado a un ExternalEvent), el servidor HTTP y
+    /// crea el panel de cinta con el botón de estado.
+    /// </summary>
+    public Result OnStartup(UIControlledApplication application)
+    {
+        try
+        {
+            var registry = new CommandRegistry();
+            RegisterBuiltInCommands(registry);
+
+            _dispatcher = new CommandDispatcher(registry);
+            var externalEvent = ExternalEvent.Create(_dispatcher);
+            _dispatcher.AttachExternalEvent(externalEvent);
+
+            _httpServer = new HttpServer(DefaultPort, _dispatcher);
+            _httpServer.Start();
+
+            CreateRibbonUi(application);
+
+            return Result.Succeeded;
+        }
+        catch (Exception ex)
+        {
+            TaskDialog.Show("Revit MCP", $"Failed to start MCP bridge:\n{ex.Message}");
+            return Result.Failed;
+        }
+    }
+
+    /// <summary>
+    /// Crea un panel "MCP" dentro de la pestaña Complementos con un único
+    /// botón que actúa como indicador visual del estado del bridge.
+    /// El click no abre diálogos: el icono y el texto comunican el estado.
+    /// </summary>
+    private static void CreateRibbonUi(UIControlledApplication application)
+    {
+        var panel = application.CreateRibbonPanel("MCP");
+        var assemblyPath = typeof(RevitMcpApplication).Assembly.Location;
+
+        var statusButton = new PushButtonData(
+            name: "RevitMcpStatus",
+            text: "Activo",
+            assemblyName: assemblyPath,
+            className: "RevitMcp.AddIn.UI.StatusCommand")
+        {
+            ToolTip = "Bridge MCP activo en http://127.0.0.1:8765",
+            LongDescription =
+                "El add-in está cargado y escuchando órdenes del cliente IA " +
+                "(Claude, OpenAI, Ollama). Si la IA reporta que no puede conectar, " +
+                "reinicia Revit."
+        };
+
+        var largeIcon = LoadEmbeddedIcon("RevitMcp.AddIn.Resources.mcp_active_32.png");
+        var smallIcon = LoadEmbeddedIcon("RevitMcp.AddIn.Resources.mcp_active_16.png");
+        if (largeIcon is not null) statusButton.LargeImage = largeIcon;
+        if (smallIcon is not null) statusButton.Image = smallIcon;
+
+        panel.AddItem(statusButton);
+    }
+
+    /// <summary>
+    /// Carga un icono PNG embebido como recurso en el ensamblado y lo
+    /// devuelve como <see cref="ImageSource"/> congelado, listo para
+    /// asignarse a un botón de la cinta. Devuelve null si el recurso falta
+    /// (no queremos que un icono ausente impida cargar el add-in).
+    /// </summary>
+    private static ImageSource? LoadEmbeddedIcon(string resourceName)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        using var stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null) return null;
+
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = stream;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
+    /// <summary>
+    /// Invocado por Revit al cerrar. Detiene el servidor HTTP y libera
+    /// recursos asociados al dispatcher.
+    /// </summary>
+    public Result OnShutdown(UIControlledApplication application)
+    {
+        _httpServer?.Stop();
+        _httpServer = null;
+        _dispatcher = null;
+        return Result.Succeeded;
+    }
+
+    /// <summary>
+    /// Registra los comandos disponibles. Cada comando expone una operación
+    /// de la API de Revit (crear muro, listar plantillas, etc.).
+    /// </summary>
+    private static void RegisterBuiltInCommands(CommandRegistry registry)
+    {
+        registry.Register(new PingCommand());
+        registry.Register(new ListTemplatesCommand());
+        registry.Register(new ListLevelsCommand());
+        registry.Register(new NewProjectCommand());
+        registry.Register(new OpenProjectCommand());
+        registry.Register(new CreateWallCommand());
+    }
+}

@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>false</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>RevitMcp.AddIn</AssemblyName>
+    <RootNamespace>RevitMcp.AddIn</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!-- Versión de Revit destino. Cambia este valor para apuntar a otra versión. -->
+  <PropertyGroup>
+    <RevitVersion>2027</RevitVersion>
+    <RevitInstallPath>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)</RevitInstallPath>
+    <RevitAddinsPath>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</RevitAddinsPath>
+  </PropertyGroup>
+
+  <!-- Referencias a las DLLs de Revit. Marcadas como Private=false para que no se copien al output: Revit las provee en runtime. -->
+  <ItemGroup>
+    <Reference Include="RevitAPI">
+      <HintPath>$(RevitInstallPath)\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>$(RevitInstallPath)\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+
+  <!-- Iconos embebidos en la DLL para el panel de cinta. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\mcp_active_32.png" />
+    <EmbeddedResource Include="Resources\mcp_active_16.png" />
+    <EmbeddedResource Include="Resources\mcp_inactive_32.png" />
+    <EmbeddedResource Include="Resources\mcp_inactive_16.png" />
+  </ItemGroup>
+
+  <!-- Despliegue automático al carpeta de add-ins de Revit después de cada build. -->
+  <Target Name="DeployAddin" AfterTargets="Build">
+    <MakeDir Directories="$(RevitAddinsPath)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(RevitAddinsPath)" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pdb" DestinationFolder="$(RevitAddinsPath)" Condition="Exists('$(TargetDir)$(AssemblyName).pdb')" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\RevitMcp.addin" DestinationFolder="$(RevitAddinsPath)" />
+    <Message Text="Revit add-in deployed to $(RevitAddinsPath)" Importance="high" />
+  </Target>
+
+</Project>

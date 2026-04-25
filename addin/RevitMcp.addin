@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Revit MCP Bridge</Name>
+    <Assembly>RevitMcp.AddIn.dll</Assembly>
+    <AddInId>8A4E3B1C-7F29-4A5D-9E6B-1C2D3E4F5A6B</AddInId>
+    <FullClassName>RevitMcp.AddIn.RevitMcpApplication</FullClassName>
+    <VendorId>RVMCP</VendorId>
+    <VendorDescription>Revit MCP — bridge between Revit and any MCP-compatible AI.</VendorDescription>
+  </AddIn>
+</RevitAddIns>
