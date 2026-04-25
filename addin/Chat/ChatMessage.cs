@@ -1,47 +1,73 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace RevitMcp.AddIn.Chat;
 
-/// <summary>
-/// Rol de un mensaje en la conversación. Sigue la convención de la API
-/// de Anthropic Messages.
-/// </summary>
+/// <summary>Rol de un mensaje en la conversación.</summary>
 public enum ChatRole
 {
     User,
     Assistant,
     System,
-    Tool
+    Tool,
+    Execution
 }
 
 /// <summary>
-/// Mensaje individual del chat. Mantiene el rol, el texto visible al
-/// usuario y un timestamp para ordenar y mostrar.
+/// Mensaje individual del chat. Los mensajes de tipo Execution son la
+/// tarjeta collapsible que muestra en tiempo real lo que está ejecutando
+/// el modelo; permanecen en el historial con un chevron para expandirlos.
 /// </summary>
-public sealed class ChatMessage
+public sealed class ChatMessage : INotifyPropertyChanged
 {
+    private string _text;
+    private bool _isCollapsed = true;
+
     public ChatMessage(ChatRole role, string text)
     {
-        Role = role;
-        Text = text;
+        Role     = role;
+        _text    = text;
         Timestamp = DateTime.Now;
+        if (role == ChatRole.Execution)
+            TraceItems = new ObservableCollection<string>();
     }
 
-    public ChatRole Role { get; }
-    public string Text { get; set; }
-    public DateTime Timestamp { get; }
+    public ChatRole  Role      { get; }
+    public DateTime  Timestamp { get; }
 
-    /// <summary>Etiqueta corta para mostrar en la UI ("Tú", "Mau Code", etc.).</summary>
-    public string DisplayRole => Role switch
+    public string Text
     {
-        ChatRole.User => "Tú",
-        ChatRole.Assistant => "Revit AI",
-        ChatRole.System => "Sistema",
-        ChatRole.Tool => "Revit",
-        _ => Role.ToString()
-    };
+        get => _text;
+        set { _text = value; OnPropertyChanged(); }
+    }
 
-    /// <summary>Propiedades bool para bindings directos de Visibility en XAML, evitando DataTriggers.</summary>
-    public bool IsUserMessage => Role == ChatRole.User;
+    /// <summary>Líneas de traza visibles dentro de la tarjeta de ejecución.</summary>
+    public ObservableCollection<string>? TraceItems { get; }
+
+    /// <summary>Controla si la tarjeta de ejecución está compactada.</summary>
+    public bool IsCollapsed
+    {
+        get => _isCollapsed;
+        set
+        {
+            _isCollapsed = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsExpanded));
+            OnPropertyChanged(nameof(ChevronIcon));
+        }
+    }
+
+    public bool IsExpanded   => !IsCollapsed;
+    public string ChevronIcon => IsCollapsed ? "▸" : "▾";
+
+    public bool IsUserMessage      => Role == ChatRole.User;
     public bool IsAssistantMessage => Role == ChatRole.Assistant;
-    public bool IsSystemMessage => Role == ChatRole.System;
-    public bool IsToolCall => Role == ChatRole.Tool;
+    public bool IsSystemMessage    => Role == ChatRole.System;
+    public bool IsToolCall         => Role == ChatRole.Tool;
+    public bool IsExecutionMessage => Role == ChatRole.Execution;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name ?? string.Empty));
 }

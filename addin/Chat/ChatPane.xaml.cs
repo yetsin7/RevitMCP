@@ -103,6 +103,12 @@ public partial class ChatPane : UserControl
             Clipboard.SetText(message.Text);
     }
 
+    /// <summary>Alterna el estado collapsible de la tarjeta de ejecución.</summary>
+    private void ExecutionChevron_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ChatMessage msg }) msg.IsCollapsed = !msg.IsCollapsed;
+    }
+
     /// <summary>Copia el contenido de una burbuja desde su icono dedicado.</summary>
     private void CopyMessageButton_Click(object sender, RoutedEventArgs e)
     {

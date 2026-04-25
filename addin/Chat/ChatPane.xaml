@@ -37,7 +37,7 @@
             </Setter>
         </Style>
 
-        <!-- Chip modelo / proveedor -->
+        <!-- Chip compacto (modelo, proveedor) -->
         <Style x:Key="ChipButton" TargetType="Button">
             <Setter Property="Background" Value="#EAECF0"/>
             <Setter Property="Foreground" Value="#374151"/>
@@ -65,7 +65,7 @@
             </Setter>
         </Style>
 
-        <!-- Mini pill Login/API en el popup -->
+        <!-- Mini pill Login/API -->
         <Style x:Key="MiniPillButton" TargetType="Button">
             <Setter Property="Background" Value="#F3F4F6"/>
             <Setter Property="Foreground" Value="#374151"/>
@@ -94,7 +94,7 @@
             </Setter>
         </Style>
 
-        <!-- Botón de aprobación de herramientas -->
+        <!-- Botón de aprobación -->
         <Style x:Key="ApprovalButton" TargetType="Button">
             <Setter Property="Background" Value="#FFFFFF"/>
             <Setter Property="Foreground" Value="#111827"/>
@@ -123,7 +123,7 @@
             </Setter>
         </Style>
 
-        <!-- ComposerBox: TextBox sin borde -->
+        <!-- ComposerBox sin borde -->
         <Style x:Key="ComposerBox" TargetType="TextBox">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#111827"/>
@@ -148,157 +148,48 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- ══ ENCABEZADO ══════════════════════════════════════════ -->
+        <!-- ══ ENCABEZADO ══════════════════════════════════════════════════ -->
         <Border Grid.Row="0" Background="#FFFFFF"
                 BorderBrush="#E8EAED" BorderThickness="0,0,0,1"
-                Padding="14,10,10,10">
+                Padding="14,8,8,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Título -->
+                <!-- Título con indicador de conexión -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Punto verde indicador de conexión -->
                     <Ellipse Width="7" Height="7" Fill="#22C55E"
                              VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock Text="Revit AI" Foreground="#111827"
                                FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- Nuevo chat -->
-                <Button Grid.Column="1" Click="NewChatButton_Click"
-                        Style="{StaticResource GhostButton}"
-                        Width="30" Height="30" ToolTip="Nuevo chat">
-                    <Path Data="M12 5v14M5 12h14" Stroke="#6B7280" StrokeThickness="1.8"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="14" Height="14" Stretch="Uniform"/>
-                </Button>
-
-                <!-- Limpiar -->
-                <Button Grid.Column="2" Click="ClearButton_Click"
-                        Style="{StaticResource GhostButton}"
-                        Width="30" Height="30" ToolTip="Limpiar chat">
-                    <Path Data="M6 6l12 12M6 18L18 6" Stroke="#6B7280" StrokeThickness="1.8"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="12" Height="12" Stretch="Uniform"/>
-                </Button>
-            </Grid>
-        </Border>
-
-        <!-- ══ MENSAJES ════════════════════════════════════════════ -->
-        <ScrollViewer Grid.Row="1" x:Name="MessagesScroll"
-                      VerticalScrollBarVisibility="Auto"
-                      Background="#F7F8FA">
-            <StackPanel>
-                <ItemsControl ItemsSource="{Binding Messages}" Padding="14,14,14,6">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="0,0,0,16">
-
-                                <!-- Mensaje del usuario — burbuja derecha -->
-                                <Grid Visibility="{Binding IsUserMessage, Converter={StaticResource BoolVis}}"
-                                      HorizontalAlignment="Right" MaxWidth="240">
-                                    <Border Background="#1D4ED8" CornerRadius="18,18,4,18"
-                                            Padding="12,9" MouseLeftButtonDown="MessageBorder_MouseLeftButtonDown">
-                                        <TextBlock Text="{Binding Text}" Foreground="White"
-                                                   FontSize="13" TextWrapping="Wrap"
-                                                   LineHeight="19"/>
-                                    </Border>
-                                </Grid>
-
-                                <!-- Mensaje del asistente — izquierda, sin burbuja -->
-                                <StackPanel Visibility="{Binding IsAssistantMessage, Converter={StaticResource BoolVis}}"
-                                            HorizontalAlignment="Left" MaxWidth="270">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                        <Border Width="20" Height="20" CornerRadius="10"
-                                                Background="#0D9488" Margin="0,0,7,0">
-                                            <TextBlock Text="R" Foreground="White" FontSize="10"
-                                                       FontWeight="Bold"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-                                        </Border>
-                                        <TextBlock Text="Revit AI" Foreground="#0D9488"
-                                                   FontSize="12" FontWeight="SemiBold"
-                                                   VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <Border MouseLeftButtonDown="MessageBorder_MouseLeftButtonDown"
-                                            Background="Transparent" Padding="0,0,0,0">
-                                        <TextBlock Text="{Binding Text}" Foreground="#1F2937"
-                                                   FontSize="13" TextWrapping="Wrap"
-                                                   LineHeight="19" Margin="27,0,0,0"/>
-                                    </Border>
-                                </StackPanel>
-
-                                <!-- Mensaje sistema — centrado, sutil -->
-                                <Border Visibility="{Binding IsSystemMessage, Converter={StaticResource BoolVis}}"
-                                        HorizontalAlignment="Center" Padding="10,5" Margin="0,2">
-                                    <TextBlock Text="{Binding Text}" Foreground="#9CA3AF"
-                                               FontSize="11" FontStyle="Italic"
-                                               TextWrapping="Wrap" TextAlignment="Center"/>
-                                </Border>
-
-                                <!-- Tool call — chip compacto -->
-                                <Border Visibility="{Binding IsToolCall, Converter={StaticResource BoolVis}}"
-                                        HorizontalAlignment="Left" Margin="27,0,0,0"
-                                        Background="#EEF2FF" CornerRadius="8"
-                                        Padding="10,5">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="⚡" FontSize="11"
-                                                   Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding Text}" Foreground="#4338CA"
-                                                   FontSize="11" FontFamily="Consolas"
-                                                   VerticalAlignment="Center"/>
-                                        <TextBlock Text=" ✓" Foreground="#059669"
-                                                   FontSize="11" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Border>
-
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <!-- Selector de proveedor — debajo de los mensajes en el área scrollable -->
-                <Grid Margin="14,0,14,14">
-                <Border Background="#FFFFFF"
-                        BorderBrush="#E8EAED" BorderThickness="1" CornerRadius="14">
-                    <Button x:Name="ProviderDropdownButton" Click="ProviderDropdownButton_Click"
-                            Background="Transparent" BorderThickness="0"
-                            Padding="12,8" Cursor="Hand">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}"
-                                        CornerRadius="14" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#F7F8FA"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Ellipse Width="8" Height="8" Fill="#6366F1"
-                                     VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Grid.Column="1" Text="{Binding SelectedProvider.DisplayName}"
-                                       Foreground="#374151" FontSize="12" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="▾" Foreground="#9CA3AF"
-                                       FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                        </Grid>
+                <!-- Selector de proveedor siempre visible en el header -->
+                <Grid Grid.Column="1" Margin="0,0,4,0">
+                    <Button x:Name="ProviderDropdownButton"
+                            Click="ProviderDropdownButton_Click"
+                            Style="{StaticResource ChipButton}"
+                            Height="28" Padding="10,4">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="#6366F1"
+                                     VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding SelectedProvider.DisplayName}"
+                                       FontSize="11" Foreground="#374151"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text=" ▾" FontSize="10" Foreground="#9CA3AF"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
                     </Button>
-                </Border>
 
                     <Popup x:Name="ProviderPopup" StaysOpen="False" AllowsTransparency="False"
-                           Placement="Bottom" PlacementTarget="{Binding ElementName=ProviderDropdownButton}">
+                           Placement="Bottom"
+                           PlacementTarget="{Binding ElementName=ProviderDropdownButton}">
                         <Border Background="#FFFFFF" BorderBrush="#D1D5DB" BorderThickness="1"
-                                CornerRadius="12" Margin="0,0,0,4" MinWidth="220">
+                                Margin="0,2,0,0" MinWidth="220">
                             <ItemsControl ItemsSource="{Binding ProviderOptions}" Padding="6">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -342,65 +233,174 @@
                         </Border>
                     </Popup>
                 </Grid>
-            </StackPanel>
+
+                <!-- Nuevo chat -->
+                <Button Grid.Column="2" Click="NewChatButton_Click"
+                        Style="{StaticResource GhostButton}"
+                        Width="30" Height="30" ToolTip="Nuevo chat">
+                    <TextBlock Text="+" FontSize="17" Foreground="#6B7280"
+                               FontWeight="Light" Margin="0,-1,0,0"/>
+                </Button>
+
+                <!-- Limpiar -->
+                <Button Grid.Column="3" Click="ClearButton_Click"
+                        Style="{StaticResource GhostButton}"
+                        Width="30" Height="30" ToolTip="Limpiar chat">
+                    <TextBlock Text="×" FontSize="17" Foreground="#6B7280"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- ══ MENSAJES ═════════════════════════════════════════════════════ -->
+        <ScrollViewer Grid.Row="1" x:Name="MessagesScroll"
+                      VerticalScrollBarVisibility="Auto"
+                      Background="#F7F8FA">
+            <ItemsControl ItemsSource="{Binding Messages}" Padding="14,14,14,8">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,14">
+
+                            <!-- Usuario — burbuja azul derecha -->
+                            <Border Visibility="{Binding IsUserMessage, Converter={StaticResource BoolVis}}"
+                                    HorizontalAlignment="Right" MaxWidth="240"
+                                    Background="#1D4ED8" CornerRadius="18,18,4,18"
+                                    Padding="12,9"
+                                    MouseLeftButtonDown="MessageBorder_MouseLeftButtonDown">
+                                <TextBlock Text="{Binding Text}" Foreground="White"
+                                           FontSize="13" TextWrapping="Wrap" LineHeight="19"/>
+                            </Border>
+
+                            <!-- Asistente — izquierda, sin burbuja -->
+                            <StackPanel Visibility="{Binding IsAssistantMessage, Converter={StaticResource BoolVis}}"
+                                        HorizontalAlignment="Left" MaxWidth="280">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <Border Width="20" Height="20" CornerRadius="10"
+                                            Background="#0D9488" Margin="0,0,7,0">
+                                        <TextBlock Text="R" Foreground="White" FontSize="10"
+                                                   FontWeight="Bold"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Revit AI" Foreground="#0D9488"
+                                               FontSize="12" FontWeight="SemiBold"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Text}" Foreground="#1F2937"
+                                           FontSize="13" TextWrapping="Wrap"
+                                           LineHeight="19" Margin="27,0,0,0"
+                                           MouseLeftButtonDown="MessageBorder_MouseLeftButtonDown"/>
+                            </StackPanel>
+
+                            <!-- Sistema — sutil, centrado -->
+                            <TextBlock Visibility="{Binding IsSystemMessage, Converter={StaticResource BoolVis}}"
+                                       Text="{Binding Text}" Foreground="#9CA3AF"
+                                       FontSize="11" FontStyle="Italic"
+                                       TextWrapping="Wrap" TextAlignment="Center"
+                                       HorizontalAlignment="Center"/>
+
+                            <!-- Ejecución — tarjeta collapsible con chevron -->
+                            <Border Visibility="{Binding IsExecutionMessage, Converter={StaticResource BoolVis}}"
+                                    HorizontalAlignment="Left" MinWidth="200" MaxWidth="280"
+                                    Background="#FAFAFA" BorderBrush="#E0E2E8" BorderThickness="1"
+                                    CornerRadius="12" Padding="12,8" Margin="0,0,0,2">
+                                <StackPanel>
+                                    <!-- Header de la tarjeta -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="6" Height="6" Margin="0,0,7,0"
+                                                 VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="#F59E0B"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Text[0]}" Value="✓">
+                                                            <Setter Property="Fill" Value="#22C55E"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Text[0]}" Value="✗">
+                                                            <Setter Property="Fill" Value="#EF4444"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Grid.Column="1" Text="{Binding Text}"
+                                                   Foreground="#374151" FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap"/>
+                                        <!-- Chevron expandir/compactar -->
+                                        <Button Grid.Column="2"
+                                                Tag="{Binding}"
+                                                Click="ExecutionChevron_Click"
+                                                Background="Transparent" BorderThickness="0"
+                                                Padding="6,2" Cursor="Hand"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ChevronIcon}"
+                                                       FontSize="12" Foreground="#9CA3AF"/>
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- Traza (solo visible cuando está expandido) -->
+                                    <ItemsControl ItemsSource="{Binding TraceItems}"
+                                                  Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}"
+                                                  Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" Foreground="#6B7280"
+                                                           FontSize="11" FontFamily="Consolas"
+                                                           TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </ScrollViewer>
 
-        <!-- ══ COMPOSITOR ═════════════════════════════════════════ -->
+        <!-- ══ COMPOSITOR ══════════════════════════════════════════════════ -->
         <Border Grid.Row="2" Background="#FFFFFF"
                 BorderBrush="#E8EAED" BorderThickness="0,1,0,0"
                 Padding="12,10,12,12">
             <StackPanel>
 
-                <!-- Panel de ejecución (solo visible cuando hay tarea en curso) -->
+                <!-- Panel de aprobación de herramientas (solo cuando se necesita) -->
                 <Border Margin="0,0,0,8"
-                        Background="#FAFAFA" BorderBrush="#E8EAED" BorderThickness="1"
+                        Background="#FFFDF0" BorderBrush="#FCD34D" BorderThickness="1"
                         CornerRadius="12" Padding="12,10"
-                        Visibility="{Binding HasExecutionPanel, Converter={StaticResource BoolVis}}">
+                        Visibility="{Binding HasPendingToolApproval, Converter={StaticResource BoolVis}}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="6" Height="6" Fill="#F59E0B"
-                                         VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                <TextBlock Text="Ejecutando" Foreground="#92400E"
-                                           FontSize="12" FontWeight="SemiBold"/>
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding ElapsedText}"
-                                       Foreground="#B45309" FontSize="11" VerticalAlignment="Center"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding TraceLines}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" Foreground="#6B7280"
-                                               FontSize="11" TextWrapping="Wrap"
-                                               Margin="0,0,0,2" FontFamily="Consolas"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <StackPanel Margin="0,8,0,0"
-                                    Visibility="{Binding HasPendingToolApproval, Converter={StaticResource BoolVis}}">
-                            <TextBlock Text="{Binding PendingToolApprovalText}"
-                                       Foreground="#92400E" FontSize="12"
-                                       TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Sí" Click="ApproveToolsButton_Click"
-                                        Style="{StaticResource ApprovalButton}"/>
-                                <Button Content="Sí a todo" Margin="6,0,0,0"
-                                        Click="ApproveAllToolsButton_Click"
-                                        Style="{StaticResource ApprovalButton}"/>
-                                <Button Content="No" Margin="6,0,0,0"
-                                        Click="RejectToolsButton_Click"
-                                        Style="{StaticResource ApprovalButton}"
-                                        Foreground="#DC2626" BorderBrush="#FCA5A5"/>
-                            </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Ellipse Width="6" Height="6" Fill="#D97706"
+                                     VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock Text="Permiso requerido" Foreground="#92400E"
+                                       FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding PendingToolApprovalText}"
+                                   Foreground="#92400E" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Sí" Click="ApproveToolsButton_Click"
+                                    Style="{StaticResource ApprovalButton}"/>
+                            <Button Content="Sí a todo" Margin="6,0,0,0"
+                                    Click="ApproveAllToolsButton_Click"
+                                    Style="{StaticResource ApprovalButton}"/>
+                            <Button Content="No" Margin="6,0,0,0"
+                                    Click="RejectToolsButton_Click"
+                                    Style="{StaticResource ApprovalButton}"
+                                    Foreground="#DC2626" BorderBrush="#FCA5A5"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <!-- Caja de escritura principal -->
+                <!-- Caja de escritura -->
                 <Border Background="#F7F8FA" BorderBrush="#E0E2E8"
                         BorderThickness="1" CornerRadius="20"
                         Padding="14,10,10,10">
@@ -440,26 +440,7 @@
                                  FontSize="13" MinHeight="20" MaxHeight="110"
                                  TextWrapping="Wrap" AcceptsReturn="False"
                                  KeyDown="InputBox_KeyDown"
-                                 Margin="0,0,0,10">
-                            <TextBox.Resources>
-                                <Style TargetType="TextBox">
-                                    <Style.Triggers>
-                                        <Trigger Property="Text" Value="">
-                                            <Setter Property="Background">
-                                                <Setter.Value>
-                                                    <VisualBrush AlignmentX="Left" AlignmentY="Top" Stretch="None">
-                                                        <VisualBrush.Visual>
-                                                            <TextBlock Text="Escribe aquí..." Foreground="#9CA3AF"
-                                                                       FontSize="13" Padding="0"/>
-                                                        </VisualBrush.Visual>
-                                                    </VisualBrush>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBox.Resources>
-                        </TextBox>
+                                 Margin="0,0,0,10"/>
 
                         <!-- Barra de acciones -->
                         <Grid Grid.Row="2">
@@ -474,27 +455,17 @@
                             <Button Grid.Column="0" Click="AttachButton_Click"
                                     Style="{StaticResource GhostButton}"
                                     Width="28" Height="28" ToolTip="Adjuntar imagen o PDF">
-                                <Path Data="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"
-                                      Stroke="#9CA3AF" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Width="14" Height="14" Stretch="Uniform"/>
+                                <TextBlock Text="📎" FontSize="13" Margin="0,1,0,0"/>
                             </Button>
 
-                            <!-- Estado ocupado -->
-                            <TextBlock Grid.Column="1" Text="{Binding StatusText}"
-                                       Foreground="#9CA3AF" FontSize="11"
-                                       VerticalAlignment="Center" Margin="6,0,0,0"
-                                       Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
+                            <!-- Espaciador -->
+                            <Border Grid.Column="1"/>
 
-                            <!-- Chip de modelo -->
+                            <!-- Chip modelo -->
                             <Button Grid.Column="2" Style="{StaticResource ChipButton}"
-                                    Margin="0,0,8,0" Height="26">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding SelectedModel}"
-                                               FontSize="11" Foreground="#374151"
-                                               VerticalAlignment="Center"/>
-                                    <TextBlock Text=" ▾" FontSize="10" Foreground="#9CA3AF"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
+                                    Margin="0,0,8,0" Height="26" IsEnabled="False">
+                                <TextBlock Text="{Binding SelectedModel}"
+                                           FontSize="11" Foreground="#374151"/>
                             </Button>
 
                             <!-- Enviar -->
@@ -519,10 +490,8 @@
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Button.Template>
-                                <Path Data="M5 12h14M13 6l6 6-6 6"
-                                      Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      StrokeLineJoin="Round"
-                                      Width="14" Height="14" Stretch="Uniform"/>
+                                <TextBlock Text="→" FontSize="16" Foreground="White"
+                                           FontWeight="Bold" Margin="1,0,0,0"/>
                             </Button>
                         </Grid>
                     </Grid>
