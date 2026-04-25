@@ -226,5 +226,6 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new ListRevitWarningsCommand());
         registry.Register(new CountElementsByCategoryCommand());
         registry.Register(new GenerateHouseLayoutCommand());
+        registry.Register(new AutoDimensionWallsCommand());
     }
 }

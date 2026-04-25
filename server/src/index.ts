@@ -19,7 +19,12 @@ import { launchRevit } from "./revit-launch.js";
 import { ToolCatalog } from "./tool-catalog.js";
 
 const client = new RevitClient();
-const catalog = ToolCatalog.load();
+
+// Recarga el catálogo desde disco en cada llamada para que las nuevas
+// herramientas queden disponibles sin reiniciar el servidor MCP.
+function getCatalog(): ToolCatalog {
+  return ToolCatalog.load();
+}
 
 const server = new McpServer({
   name: "revit-mcp",
@@ -46,7 +51,7 @@ server.tool(
     max_results: z.number().int().optional().describe("Máximo de resultados (default 5)."),
   },
   async ({ query, max_results }) => {
-    const matches = catalog.search(query, max_results ?? 5);
+    const matches = getCatalog().search(query, max_results ?? 5);
     return asTextContent({
       ok: true,
       count: matches.length,
@@ -72,6 +77,7 @@ server.tool(
     args: z.record(z.unknown()).describe("Argumentos para la tool, según su input_schema."),
   },
   async ({ name, args }) => {
+    const catalog = getCatalog();
     if (!catalog.getByName(name)) {
       return asTextContent({
         ok: false,
@@ -94,5 +100,5 @@ await server.connect(transport);
 
 // Pista para diagnóstico cuando el server arranca con --debug.
 if (process.env.DEBUG) {
-  console.error(`Revit MCP server up. Catalog has ${catalog.count} tools.`);
+  console.error(`Revit MCP server up. Catalog has ${getCatalog().count} tools.`);
 }

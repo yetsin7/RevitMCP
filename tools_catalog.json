@@ -378,6 +378,20 @@
       }
     },
     {
+      "name": "auto_dimension_walls",
+      "description": "Crea cotas automáticas para todas las paredes de la vista activa. Agrupa paredes por orientación (horizontal/vertical) y genera una cadena de cotas por grupo usando las caras exteriores. offset_mm controla la distancia de la línea de cota al borde del conjunto (defecto 1500).",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["auto dimension", "acotar paredes", "dimensionar", "cotas automáticas", "dimension walls", "anotar"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "offset_mm": { "type": "number", "default": 1500, "description": "Distancia en mm desde el borde del conjunto de paredes hasta la línea de cota." }
+        },
+        "required": []
+      }
+    },
+    {
       "name": "create_text_note",
       "description": "Crea una nota de texto en la vista activa.",
       "category": "annotation",
