@@ -235,6 +235,21 @@
       "input_schema": { "type": "object", "properties": {}, "required": [] }
     },
     {
+      "name": "get_active_view_elements",
+      "description": "Devuelve elementos visibles en la vista activa. Úsalo para frases como 'esta pantalla', 'vista actual', 'estas cotas' o 'estas anotaciones'. Puede filtrar por categoría y limitar resultados.",
+      "category": "inspection",
+      "risk": "low",
+      "tags": ["active view", "vista activa", "pantalla actual", "current view", "visible elements", "dimensions", "cotas", "annotations", "anotaciones"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "category": { "type": "string", "description": "Filtro opcional por categoría o alias común. Ej: 'dimensions', 'cotas', 'text notes'." },
+          "limit": { "type": "integer", "description": "Máximo de resultados a devolver (default 200)." }
+        },
+        "required": []
+      }
+    },
+    {
       "name": "list_family_types",
       "description": "Lista los tipos de familia cargados, opcionalmente por categoría.",
       "category": "family",

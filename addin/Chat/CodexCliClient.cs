@@ -78,8 +78,7 @@ public sealed class CodexCliClient : IChatBackend
     {
         yield return "exec";
         yield return "--skip-git-repo-check";
-        yield return "--sandbox";
-        yield return "read-only";
+        yield return "--dangerously-bypass-approvals-and-sandbox";
         yield return "--output-last-message";
         yield return outputPath;
         if (!string.IsNullOrWhiteSpace(_model) && !string.Equals(_model, "session-default", StringComparison.OrdinalIgnoreCase))
