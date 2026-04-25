@@ -41,6 +41,7 @@ public sealed class GetActiveViewElementsCommand : IRevitCommand
             .Select(e => new
             {
                 id = e.Id.Value,
+                label = ElementSummaryBuilder.BuildLabel(doc, e),
                 name = e.Name,
                 category = e.Category?.Name,
                 type_name = e.GetTypeId() != ElementId.InvalidElementId ? doc.GetElement(e.GetTypeId())?.Name : null

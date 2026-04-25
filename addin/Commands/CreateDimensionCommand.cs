@@ -80,6 +80,15 @@ public sealed class CreateDimensionCommand : IRevitCommand
         {
             return (lc.Curve.Reference, lc.Curve.Evaluate(0.5, true));
         }
+        if (element is Wall wall && wall.Location is LocationCurve wallCurve)
+        {
+            var faceReference = HostObjectUtils.GetSideFaces(wall, ShellLayerType.Exterior).FirstOrDefault()
+                ?? HostObjectUtils.GetSideFaces(wall, ShellLayerType.Interior).FirstOrDefault();
+            if (faceReference is not null)
+            {
+                return (faceReference, wallCurve.Curve.Evaluate(0.5, true));
+            }
+        }
         if (element.Location is LocationPoint lp)
         {
             // Para instancias puntuales no podemos generar una Reference de cota

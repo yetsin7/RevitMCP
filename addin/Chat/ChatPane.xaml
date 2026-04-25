@@ -130,12 +130,26 @@
                             <Border x:Name="Bubble" CornerRadius="22" Padding="14,12" Margin="0,0,0,10"
                                     Background="#FFFFFF" BorderBrush="#DCE3EA" BorderThickness="1"
                                     MouseLeftButtonDown="MessageBorder_MouseLeftButtonDown" Effect="{StaticResource CardShadow}">
-                                <StackPanel>
-                                    <TextBlock x:Name="RoleText" Text="{Binding DisplayRole}" Foreground="#7A8590"
-                                               FontSize="10" FontWeight="SemiBold" Margin="0,0,0,5"/>
-                                    <TextBlock x:Name="MessageText" Text="{Binding Text}" Foreground="#2E3944"
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="RoleText" Text="{Binding DisplayRole}" Foreground="#7A8590"
+                                                   FontSize="10" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                        <Button Grid.Column="1" Content="⧉" Tag="{Binding}" Click="CopyMessageButton_Click"
+                                                Width="24" Height="24" Margin="8,-2,0,0" Cursor="Hand"
+                                                Background="Transparent" BorderThickness="0" Foreground="#7A8590"
+                                                ToolTip="Copiar mensaje"/>
+                                    </Grid>
+                                    <TextBlock Grid.Row="1" x:Name="MessageText" Text="{Binding Text}" Foreground="#2E3944"
                                                FontSize="13" TextWrapping="Wrap"/>
-                                </StackPanel>
+                                </Grid>
                             </Border>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding Role}" Value="User">

@@ -28,6 +28,7 @@ public sealed class GetCurrentSelectionCommand : IRevitCommand
                 return new
                 {
                     id = id.Value,
+                    label = ElementSummaryBuilder.BuildLabel(doc, el),
                     name = el?.Name,
                     category = el?.Category?.Name,
                     type = el?.GetType().Name

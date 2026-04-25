@@ -31,6 +31,7 @@ public sealed class GetElementByIdCommand : IRevitCommand
         return new
         {
             element_id = elementId.Value,
+            label = ElementSummaryBuilder.BuildLabel(doc, element),
             name = element.Name,
             category = element.Category?.Name,
             class_name = element.GetType().Name,

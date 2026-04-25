@@ -157,8 +157,9 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             {
                 Messages.Add(new ChatMessage(ChatRole.Tool, $"Herramientas ejecutadas: {string.Join(", ", result.ExecutedTools)}"));
             }
-            Messages.Add(new ChatMessage(ChatRole.Assistant, result.AssistantText));
-            HasPendingAction = LooksLikeConfirmationRequest(result.AssistantText);
+            var formattedText = MessageTextFormatter.Format(result.AssistantText);
+            Messages.Add(new ChatMessage(ChatRole.Assistant, formattedText));
+            HasPendingAction = LooksLikeConfirmationRequest(formattedText);
         }
         catch (Exception ex)
         {

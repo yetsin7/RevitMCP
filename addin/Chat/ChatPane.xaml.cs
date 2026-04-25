@@ -89,6 +89,12 @@ public partial class ChatPane : UserControl
         if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: ChatMessage message }) Clipboard.SetText(message.Text);
     }
 
+    /// <summary>Copia el contenido de una burbuja desde su icono dedicado.</summary>
+    private void CopyMessageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ChatMessage message }) Clipboard.SetText(message.Text);
+    }
+
     /// <summary>Envía el turno actual con la tanda de adjuntos seleccionada.</summary>
     private async Task SendCurrentTurnAsync()
     {
