@@ -33,9 +33,12 @@ public sealed class ClaudeCliClient : IChatBackend
     /// del modelo. La primera invocación arranca una sesión nueva; las
     /// siguientes la continúan vía <c>--resume</c>.
     /// </summary>
-    public async Task<TurnResult> SendAsync(string userMessage, CancellationToken cancel = default)
+    public async Task<TurnResult> SendAsync(
+        string userMessage,
+        IReadOnlyList<ChatAttachment>? attachments = null,
+        CancellationToken cancel = default)
     {
-        var args = BuildArgs(userMessage);
+        var args = BuildArgs(AttachmentPromptBuilder.Build(userMessage, attachments));
         var psi = new ProcessStartInfo(_claudeExePath)
         {
             RedirectStandardOutput = true,
@@ -59,8 +62,7 @@ public sealed class ClaudeCliClient : IChatBackend
 
         if (proc.ExitCode != 0)
         {
-            var errMessage = string.IsNullOrWhiteSpace(stderr) ? stdout : stderr;
-            throw new InvalidOperationException($"claude CLI exited {proc.ExitCode}: {errMessage}");
+            throw new InvalidOperationException(CliErrorFormatter.Format("Claude CLI", proc.ExitCode, stdout, stderr));
         }
 
         return ParseResponse(stdout);

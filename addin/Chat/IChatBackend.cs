@@ -8,7 +8,10 @@ namespace RevitMcp.AddIn.Chat;
 public interface IChatBackend
 {
     /// <summary>Envía el mensaje del usuario y devuelve la respuesta final.</summary>
-    Task<TurnResult> SendAsync(string userMessage, CancellationToken cancel = default);
+    Task<TurnResult> SendAsync(
+        string userMessage,
+        IReadOnlyList<ChatAttachment>? attachments = null,
+        CancellationToken cancel = default);
 
     /// <summary>Reinicia la conversación (olvida el contexto previo).</summary>
     void Reset();

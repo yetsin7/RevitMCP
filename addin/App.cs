@@ -91,7 +91,7 @@ public sealed class RevitMcpApplication : IExternalApplication
             ToolTip = "Abre el panel de chat con la IA dentro de Revit.",
             LongDescription =
                 "Revit AI — chatea en español para crear, modificar y analizar el " +
-                "modelo. Usa la API de Anthropic con tu propia key."
+                "modelo. Alterna entre Claude/OpenAI por suscripción o API key."
         };
         if (largeIcon is not null) chatButton.LargeImage = largeIcon;
         if (smallIcon is not null) chatButton.Image = smallIcon;
@@ -105,50 +105,15 @@ public sealed class RevitMcpApplication : IExternalApplication
     /// API key) y registra el DockablePane "Mau Code para Revit". El panel
     /// queda oculto por defecto y se abre desde el botón de la cinta.
     /// </summary>
-    private const string CliSystemPromptAppend =
-        "Estás operando dentro del panel 'Revit AI' de un add-in de Autodesk Revit. " +
-        "El usuario tiene Revit abierto y un MCP llamado 'revit' registrado que expone " +
-        "herramientas para crear/modificar el modelo. PROTOCOLO ESTRICTO:\n" +
-        "• Responde siempre en español natural.\n" +
-        "• Usa search_tools antes de execute_tool. Cada tool tiene risk: low/medium/high.\n" +
-        "• risk=low (list/get/count): ejecuta directamente.\n" +
-        "• risk=medium (crear elementos): describe brevemente y procede.\n" +
-        "• risk=high (delete/move/rotate/mirror/set_parameter/assign_material/save_project/" +
-        "export_pdf): NUNCA ejecutes sin confirmación explícita del usuario en su mensaje " +
-        "más reciente ('sí', 'confirmo', 'ok', 'hazlo'). Si no la hay, lista los " +
-        "elementos afectados y pide confirmación.\n" +
-        "• Las coordenadas se expresan en milímetros.\n" +
-        "• Para 'esto'/'estos': llama get_current_selection primero.";
-
     private static void RegisterMauCodeChat(UIControlledApplication application, CommandDispatcher dispatcher)
     {
         var config = ChatConfig.Load();
-        IChatBackend? backend = null;
         var welcomeMessage = BuildWelcomeMessage(config);
-
-        if (config.IsValid)
-        {
-            backend = config.Mode switch
-            {
-                ChatMode.Cli => new ClaudeCliClient(config.ClaudeExePath, CliSystemPromptAppend, config.Model),
-                ChatMode.Api => BuildApiBackend(config, dispatcher),
-                _ => null
-            };
-        }
-
-        var viewModel = new ChatViewModel(backend, config.IsValid, welcomeMessage);
+        var viewModel = new ChatViewModel(config, new ChatBackendFactory(dispatcher), welcomeMessage);
         var pane = new ChatPane(viewModel);
         var provider = new ChatPaneProvider(pane);
 
         application.RegisterDockablePane(ChatPaneIds.RevitAIChat, "Revit AI", provider);
-    }
-
-    /// <summary>Construye el backend de modo API (cuando hay API key válida).</summary>
-    private static IChatBackend BuildApiBackend(ChatConfig config, CommandDispatcher dispatcher)
-    {
-        var catalog = ToolCatalog.Load();
-        var client = new AnthropicClient(config);
-        return new ChatOrchestrator(client, dispatcher, catalog);
     }
 
     /// <summary>Mensaje de bienvenida según el modo y validez de la configuración.</summary>
@@ -159,9 +124,14 @@ public sealed class RevitMcpApplication : IExternalApplication
             return $"⚠ {config.ValidationMessage}\n" +
                 $"Edita {ChatConfig.GetConfigFilePath()} y reinicia Revit.";
         }
-        return config.Mode == ChatMode.Cli
-            ? "Revit AI listo (modo CLI con tu suscripción Claude). Pídeme cosas como “lista los niveles” o “crea una habitación de 6×4 m”."
-            : "Revit AI listo (modo API). Pídeme cosas como “lista los niveles” o “crea una habitación de 6×4 m”.";
+        return config.Provider switch
+        {
+            ChatProvider.ClaudeCli => "Revit AI listo con Claude por suscripción. Puedes cambiar proveedor/modelo desde el selector.",
+            ChatProvider.OpenAiCodex => "Revit AI listo con OpenAI Codex por suscripción local. Puedes cambiar proveedor/modelo desde el selector.",
+            ChatProvider.Anthropic => "Revit AI listo con Claude API. Puedes cambiar proveedor/modelo desde el selector.",
+            ChatProvider.OpenAiApi => "Revit AI listo con OpenAI API. Puedes cambiar proveedor/modelo desde el selector.",
+            _ => "Revit AI listo. Puedes cambiar proveedor/modelo desde el selector."
+        };
     }
 
     /// <summary>
@@ -204,7 +174,6 @@ public sealed class RevitMcpApplication : IExternalApplication
     /// </summary>
     private static void RegisterBuiltInCommands(CommandRegistry registry)
     {
-        // Proyecto / salud
         registry.Register(new PingCommand());
         registry.Register(new ListTemplatesCommand());
         registry.Register(new ListLevelsCommand());
@@ -212,77 +181,49 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new NewProjectCommand());
         registry.Register(new OpenProjectCommand());
         registry.Register(new SaveProjectCommand());
-
-        // Muros
         registry.Register(new CreateWallCommand());
         registry.Register(new CreateWallChainCommand());
         registry.Register(new CreateRectangularRoomWallsCommand());
-
-        // Edición de elementos
         registry.Register(new DeleteElementCommand());
         registry.Register(new DeleteElementsCommand());
         registry.Register(new MoveElementCommand());
         registry.Register(new CopyElementCommand());
         registry.Register(new RotateElementCommand());
         registry.Register(new MirrorElementCommand());
-
-        // Inspección
         registry.Register(new GetElementByIdCommand());
         registry.Register(new GetElementsByCategoryCommand());
         registry.Register(new GetElementParametersCommand());
         registry.Register(new SetElementParameterCommand());
         registry.Register(new GetElementGeometryCommand());
         registry.Register(new GetCurrentSelectionCommand());
-
-        // Familias e instancias
         registry.Register(new ListFamilyTypesCommand());
         registry.Register(new LoadFamilyCommand());
         registry.Register(new PlaceFamilyInstanceCommand());
-
-        // Elementos hospedados
         registry.Register(new PlaceDoorCommand());
         registry.Register(new PlaceWindowCommand());
-
-        // Pisos, cubiertas y cielos
         registry.Register(new CreateFloorCommand());
         registry.Register(new CreateRoofByFootprintCommand());
         registry.Register(new CreateCeilingCommand());
         registry.Register(new CreateFloorsFromRoomsCommand());
-
-        // Habitaciones
         registry.Register(new CreateRoomCommand());
         registry.Register(new AutoCreateRoomsFromWallsCommand());
-
-        // Auto-colocación
         registry.Register(new AutoPlaceDoorsCommand());
         registry.Register(new AutoPlaceWindowsCommand());
-
-        // Materiales
         registry.Register(new ListMaterialsCommand());
         registry.Register(new AssignMaterialToElementCommand());
-
-        // Vistas
         registry.Register(new ListViewsCommand());
         registry.Register(new CreateFloorPlanCommand());
         registry.Register(new CreateSectionCommand());
         registry.Register(new CreateElevationCommand());
         registry.Register(new Create3DViewCommand());
-
-        // Anotación
         registry.Register(new CreateDimensionCommand());
         registry.Register(new CreateTextNoteCommand());
         registry.Register(new CreateTagCommand());
-
-        // Documentación
         registry.Register(new CreateSheetCommand());
         registry.Register(new PlaceViewOnSheetCommand());
         registry.Register(new ExportPdfCommand());
-
-        // Validación / cantidades
         registry.Register(new ListRevitWarningsCommand());
         registry.Register(new CountElementsByCategoryCommand());
-
-        // Generadores inteligentes
         registry.Register(new GenerateHouseLayoutCommand());
     }
 }

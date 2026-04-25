@@ -1,48 +1,89 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows.Input;
 
 namespace RevitMcp.AddIn.Chat;
 
-/// <summary>
-/// ViewModel del panel Mau Code. Sostiene la lista de mensajes, el estado
-/// de "pensando" y los comandos para enviar y reiniciar la conversación.
-/// El chat orchestrator se inyecta para mantener separadas UI y lógica.
-/// </summary>
+/// <summary>ViewModel del panel Revit AI y su estado de conversación/modelo.</summary>
 public sealed class ChatViewModel : INotifyPropertyChanged
 {
-    private readonly IChatBackend? _backend;
-    private readonly bool _isConfigured;
-
+    private readonly ChatBackendFactory _backendFactory;
+    private readonly string _welcomeMessage;
+    private ChatConfig _config;
+    private IChatBackend? _backend;
+    private ChatProviderOption _selectedProvider;
+    private string _selectedModel;
     private string _inputText = string.Empty;
     private bool _isBusy;
     private string _statusText = string.Empty;
+    private bool _hasPendingAction;
+    private string _lastError = string.Empty;
 
-    public ChatViewModel(IChatBackend? backend, bool isConfigured, string welcomeMessage)
+    public ChatViewModel(ChatConfig config, ChatBackendFactory backendFactory, string welcomeMessage)
     {
-        _backend = backend;
-        _isConfigured = isConfigured;
+        _config = config;
+        _backendFactory = backendFactory;
+        _welcomeMessage = welcomeMessage;
+        ProviderOptions = new ObservableCollection<ChatProviderOption>(ChatProviderOption.All);
+        ModelOptions = new ObservableCollection<string>();
+        _selectedProvider = ProviderOptions.First(x => x.Provider == _config.Provider);
+        _selectedModel = _config.Model;
+        var initialModel = _selectedModel;
+
         Messages = new ObservableCollection<ChatMessage>();
-
-        SendCommand = new RelayCommand(async _ => await SendAsync(), _ => CanSend());
-        ResetCommand = new RelayCommand(_ => ResetConversation(), _ => Messages.Count > 0 && !_isBusy);
-
+        RefreshModelOptions();
+        _config = _config.WithSelection(_selectedProvider.Provider, _selectedModel);
+        if (!string.Equals(initialModel, _selectedModel, StringComparison.Ordinal))
+        {
+            _config.Save();
+        }
+        _backend = _backendFactory.Create(_config);
         Messages.Add(new ChatMessage(ChatRole.System, welcomeMessage));
+        if (_backend is null && !string.IsNullOrWhiteSpace(_config.ValidationMessage)) Messages.Add(new ChatMessage(ChatRole.System, _config.ValidationMessage));
     }
 
     public ObservableCollection<ChatMessage> Messages { get; }
+    public ObservableCollection<ChatProviderOption> ProviderOptions { get; }
+    public ObservableCollection<string> ModelOptions { get; }
+
+    public ChatProviderOption SelectedProvider
+    {
+        get => _selectedProvider;
+        set
+        {
+            if (_selectedProvider == value) return;
+            _selectedProvider = value;
+            _selectedModel = ChatProviderOption.DefaultModel(value.Provider, _config.CodexSession);
+            ApplySelection();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectedModel));
+            OnProviderStateChanged();
+        }
+    }
+
+    public string SelectedModel
+    {
+        get => _selectedModel;
+        set
+        {
+            if (_selectedModel == value) return;
+            _selectedModel = value;
+            ApplySelection();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ActiveModelLabel));
+        }
+    }
 
     public string InputText
     {
         get => _inputText;
-        set { _inputText = value; OnPropertyChanged(); ((RelayCommand)SendCommand).RaiseCanExecuteChanged(); }
+        set { _inputText = value; OnPropertyChanged(); }
     }
 
     public bool IsBusy
     {
         get => _isBusy;
-        private set { _isBusy = value; OnPropertyChanged(); ((RelayCommand)SendCommand).RaiseCanExecuteChanged(); }
+        private set { _isBusy = value; OnPropertyChanged(); }
     }
 
     public string StatusText
@@ -51,14 +92,51 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         private set { _statusText = value; OnPropertyChanged(); }
     }
 
-    public ICommand SendCommand { get; }
-    public ICommand ResetCommand { get; }
+    public string ActiveModelLabel => SelectedModel == "session-default" ? "sesión local" : SelectedModel;
+    public bool RequiresApiKey => SelectedProvider.RequiresApiKey;
+    public bool HasApiKey => SelectedProvider.Provider switch
+    {
+        ChatProvider.Anthropic => !string.IsNullOrWhiteSpace(_config.AnthropicApiKey),
+        ChatProvider.OpenAiApi => !string.IsNullOrWhiteSpace(_config.OpenAiApiKey),
+        _ => true
+    };
+    public bool HasPendingAction
+    {
+        get => _hasPendingAction;
+        private set { _hasPendingAction = value; OnPropertyChanged(); }
+    }
 
-    /// <summary>Indica si se puede enviar un mensaje con el estado actual.</summary>
-    private bool CanSend() => !_isBusy && _isConfigured && !string.IsNullOrWhiteSpace(_inputText);
+    /// <summary>Guarda una API key y reconstruye el backend activo.</summary>
+    public void SaveApiKey(string apiKey)
+    {
+        _config = _config.WithApiKey(SelectedProvider.Provider, apiKey.Trim());
+        _config.Save();
+        RebuildBackend();
+        Messages.Add(new ChatMessage(ChatRole.System, $"Credencial guardada para {SelectedProvider.DisplayName}."));
+        OnProviderStateChanged();
+    }
 
-    /// <summary>Envía el mensaje actual del input y procesa la respuesta.</summary>
-    private async Task SendAsync()
+    /// <summary>Envía el turno actual junto con adjuntos pendientes del usuario.</summary>
+    public Task SendWithAttachmentsAsync(IReadOnlyList<ChatAttachment>? attachments) => SendAsync(attachments);
+
+    /// <summary>Arranca una conversación nueva conservando proveedor y modelo.</summary>
+    public void StartNewChat()
+    {
+        _backend?.Reset();
+        Messages.Clear();
+        HasPendingAction = false;
+        Messages.Add(new ChatMessage(ChatRole.System, _welcomeMessage));
+    }
+
+    /// <summary>Limpia el historial visible sin tocar la selección actual.</summary>
+    public void ClearMessages()
+    {
+        Messages.Clear();
+        HasPendingAction = false;
+    }
+
+    /// <summary>Envía el mensaje actual y muestra respuesta o error legible.</summary>
+    private async Task SendAsync(IReadOnlyList<ChatAttachment>? attachments = null)
     {
         if (_backend is null) return;
         var text = _inputText.Trim();
@@ -67,19 +145,22 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         Messages.Add(new ChatMessage(ChatRole.User, text));
         InputText = string.Empty;
         IsBusy = true;
-        StatusText = "Pensando…";
+        _lastError = string.Empty;
+        StatusText = $"Pensando con {SelectedProvider.DisplayName} · {SelectedModel}...";
 
         try
         {
-            var result = await _backend.SendAsync(text).ConfigureAwait(true);
+            var result = await _backend.SendAsync(text, attachments).ConfigureAwait(true);
             if (result.ExecutedTools.Count > 0)
             {
                 Messages.Add(new ChatMessage(ChatRole.Tool, $"Herramientas ejecutadas: {string.Join(", ", result.ExecutedTools)}"));
             }
             Messages.Add(new ChatMessage(ChatRole.Assistant, result.AssistantText));
+            HasPendingAction = LooksLikeConfirmationRequest(result.AssistantText);
         }
         catch (Exception ex)
         {
+            _lastError = ex.Message;
             Messages.Add(new ChatMessage(ChatRole.System, $"Error: {ex.Message}"));
         }
         finally
@@ -89,39 +170,52 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Limpia la conversación y reinicia el contexto del backend.</summary>
-    private void ResetConversation()
+    /// <summary>Persiste proveedor/modelo y reconstruye el backend.</summary>
+    private void ApplySelection()
+    {
+        RefreshModelOptions();
+        _config = _config.WithSelection(SelectedProvider.Provider, SelectedModel);
+        _config.Save();
+        RebuildBackend();
+    }
+
+    /// <summary>Reconstruye el backend y avisa si falta configuración.</summary>
+    private void RebuildBackend()
     {
         _backend?.Reset();
-        Messages.Clear();
-        Messages.Add(new ChatMessage(ChatRole.System, "Conversación reiniciada."));
+        _backend = _backendFactory.Create(_config);
+        if (_backend is null && !string.IsNullOrWhiteSpace(_config.ValidationMessage))
+        {
+            Messages.Add(new ChatMessage(ChatRole.System, _config.ValidationMessage));
+        }
     }
+
+    private void RefreshModelOptions()
+    {
+        ModelOptions.Clear();
+        foreach (var model in ChatProviderOption.ModelsFor(SelectedProvider.Provider, _config.CodexSession))
+        {
+            ModelOptions.Add(model);
+        }
+        if (!ModelOptions.Contains(SelectedModel))
+        {
+            _selectedModel = ModelOptions.FirstOrDefault() ?? SelectedModel;
+        }
+    }
+
+    private void OnProviderStateChanged()
+    {
+        OnPropertyChanged(nameof(RequiresApiKey));
+        OnPropertyChanged(nameof(HasApiKey));
+        OnPropertyChanged(nameof(ActiveModelLabel));
+    }
+
+    /// <summary>Detecta si la respuesta del modelo dejó una confirmación pendiente.</summary>
+    private static bool LooksLikeConfirmationRequest(string text) =>
+        text.Contains("confirm", StringComparison.OrdinalIgnoreCase) ||
+        text.Contains("¿", StringComparison.Ordinal) && text.Contains("deseas", StringComparison.OrdinalIgnoreCase);
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName ?? string.Empty));
-}
-
-/// <summary>Implementación mínima de ICommand para enlaces WPF.</summary>
-internal sealed class RelayCommand : ICommand
-{
-    private readonly Func<object?, Task> _execute;
-    private readonly Predicate<object?>? _canExecute;
-
-    public RelayCommand(Action<object?> execute, Predicate<object?>? canExecute = null)
-    {
-        _execute = arg => { execute(arg); return Task.CompletedTask; };
-        _canExecute = canExecute;
-    }
-
-    public RelayCommand(Func<object?, Task> execute, Predicate<object?>? canExecute = null)
-    {
-        _execute = execute;
-        _canExecute = canExecute;
-    }
-
-    public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
-    public async void Execute(object? parameter) => await _execute(parameter);
-    public event EventHandler? CanExecuteChanged;
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }

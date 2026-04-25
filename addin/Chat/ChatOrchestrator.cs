@@ -15,34 +15,6 @@ public sealed class ChatOrchestrator : IChatBackend
 {
     private const int MaxToolIterations = 12;
 
-    private const string SystemPrompt =
-        "Eres Revit AI, un asistente experto en Autodesk Revit que vive dentro de la aplicación.\n\n" +
-        "ARQUITECTURA: solo ves dos meta-tools:\n" +
-        "  • search_tools(query) — descubre herramientas relevantes\n" +
-        "  • execute_tool(name, args) — ejecuta una herramienta del catálogo\n" +
-        "Cada resultado de search_tools incluye un campo 'risk' con valor 'low', 'medium' o 'high'.\n\n" +
-        "PROTOCOLO DE CONFIRMACIÓN POR RIESGO (ESTRICTO):\n" +
-        "  • risk=low (consultas: list_*, get_*, count_*, ping, search): EJECUTA DIRECTAMENTE.\n" +
-        "  • risk=medium (crear elementos nuevos): describe brevemente lo que vas a crear y procede.\n" +
-        "  • risk=high (DESTRUCTIVAS: delete, move, rotate, mirror, set_parameter, assign_material,\n" +
-        "    save_project, export_pdf): NUNCA ejecutes sin que el usuario haya CONFIRMADO\n" +
-        "    EXPLÍCITAMENTE en su mensaje más reciente con palabras como 'sí', 'confirmo', 'ok',\n" +
-        "    'hazlo', 'adelante', 'borra', 'borrar'.\n" +
-        "    Si NO hay confirmación todavía: detente, describe en una lista los IDs/elementos\n" +
-        "    afectados y pregúntale al usuario si confirma. NO llames execute_tool.\n\n" +
-        "FLUJO TÍPICO PARA UNA INSTRUCCIÓN AMBIGUA ('borra esto'):\n" +
-        "  1. search_tools('current selection') → execute_tool('get_current_selection') (low, directo).\n" +
-        "  2. Lee los IDs y categorías. Resume al usuario qué encontraste.\n" +
-        "  3. Pide confirmación explícita.\n" +
-        "  4. SOLO si confirma, search_tools('delete') → execute_tool('delete_element', ...).\n\n" +
-        "OTRAS REGLAS:\n" +
-        "  • Responde siempre en español natural.\n" +
-        "  • Las coordenadas siempre en milímetros.\n" +
-        "  • SIEMPRE llama search_tools antes de execute_tool. Nunca inventes nombres.\n" +
-        "  • Las búsquedas son baratas: prefiere varias específicas a una vaga.\n" +
-        "  • Si una herramienta falla, lee el error y prueba alternativa o pide datos.\n" +
-        "  • Tras ejecutar, resume brevemente (IDs creados/borrados, advertencias).";
-
     private readonly AnthropicClient _client;
     private readonly CommandDispatcher _dispatcher;
     private readonly ToolCatalog _catalog;
@@ -59,15 +31,18 @@ public sealed class ChatOrchestrator : IChatBackend
     public void Reset() => _conversation.Clear();
 
     /// <summary>Envía el mensaje del usuario y procesa el ciclo de tool use.</summary>
-    public async Task<TurnResult> SendAsync(string userMessage, CancellationToken cancel = default)
+    public async Task<TurnResult> SendAsync(
+        string userMessage,
+        IReadOnlyList<ChatAttachment>? attachments = null,
+        CancellationToken cancel = default)
     {
-        _conversation.Add(new { role = "user", content = userMessage });
+        _conversation.Add(new { role = "user", content = AttachmentPromptBuilder.Build(userMessage, attachments) });
         var toolsJson = ToolDefinitions.BuildJsonArray();
         var executedTools = new List<string>();
 
         for (int iter = 0; iter < MaxToolIterations; iter++)
         {
-            var response = await _client.SendAsync(SystemPrompt, _conversation, toolsJson, cancel).ConfigureAwait(false);
+            var response = await _client.SendAsync(SystemPrompts.Api, _conversation, toolsJson, cancel).ConfigureAwait(false);
             _conversation.Add(BuildAssistantMessage(response));
 
             var stopReason = response.GetProperty("stop_reason").GetString();

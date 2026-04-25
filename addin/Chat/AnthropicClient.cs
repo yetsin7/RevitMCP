@@ -22,7 +22,7 @@ public sealed class AnthropicClient
     {
         _config = config;
         _http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        _http.DefaultRequestHeaders.Add("x-api-key", config.ApiKey);
+        _http.DefaultRequestHeaders.Add("x-api-key", config.AnthropicApiKey);
         _http.DefaultRequestHeaders.Add("anthropic-version", ApiVersion);
     }
 
