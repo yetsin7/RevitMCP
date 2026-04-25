@@ -18,6 +18,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     private string _statusText = string.Empty;
     private bool _hasPendingAction;
     private string _lastError = string.Empty;
+    private bool _isRefreshingModels;
 
     public ChatViewModel(ChatConfig config, ChatBackendFactory backendFactory, string welcomeMessage)
     {
@@ -53,8 +54,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         {
             if (_selectedProvider == value) return;
             _selectedProvider = value;
-            _selectedModel = ChatProviderOption.DefaultModel(value.Provider, _config.CodexSession);
-            ApplySelection();
+            RefreshModelOptions(ChatProviderOption.DefaultModel(value.Provider, _config.CodexSession));
+            SaveSelection();
             OnPropertyChanged();
             OnPropertyChanged(nameof(SelectedModel));
             OnProviderStateChanged();
@@ -68,7 +69,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         {
             if (_selectedModel == value) return;
             _selectedModel = value;
-            ApplySelection();
+            if (_isRefreshingModels) return;
+            SaveSelection();
             OnPropertyChanged();
             OnPropertyChanged(nameof(ActiveModelLabel));
         }
@@ -171,9 +173,8 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Persiste proveedor/modelo y reconstruye el backend.</summary>
-    private void ApplySelection()
+    private void SaveSelection()
     {
-        RefreshModelOptions();
         _config = _config.WithSelection(SelectedProvider.Provider, SelectedModel);
         _config.Save();
         RebuildBackend();
@@ -190,17 +191,25 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         }
     }
 
-    private void RefreshModelOptions()
+    private void RefreshModelOptions(string? preferredModel = null)
     {
+        _isRefreshingModels = true;
         ModelOptions.Clear();
-        foreach (var model in ChatProviderOption.ModelsFor(SelectedProvider.Provider, _config.CodexSession))
+        foreach (var model in ChatProviderOption.ModelsFor(SelectedProvider.Provider, _config.CodexSession)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
         {
             ModelOptions.Add(model);
         }
-        if (!ModelOptions.Contains(SelectedModel))
+        var targetModel = preferredModel ?? SelectedModel;
+        if (ModelOptions.Contains(targetModel))
+        {
+            _selectedModel = targetModel;
+        }
+        else
         {
             _selectedModel = ModelOptions.FirstOrDefault() ?? SelectedModel;
         }
+        _isRefreshingModels = false;
     }
 
     private void OnProviderStateChanged()

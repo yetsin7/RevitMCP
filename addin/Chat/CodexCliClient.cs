@@ -36,18 +36,22 @@ public sealed class CodexCliClient : IChatBackend
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = true,
             UseShellExecute = false,
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
 
-        foreach (var arg in BuildArgs(BuildPrompt(), outputPath, attachments))
+        foreach (var arg in BuildArgs(outputPath, attachments))
         {
             psi.ArgumentList.Add(arg);
         }
 
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("No se pudo iniciar Codex CLI.");
+        await proc.StandardInput.WriteAsync(BuildPrompt().AsMemory(), cancel).ConfigureAwait(false);
+        await proc.StandardInput.FlushAsync().ConfigureAwait(false);
+        proc.StandardInput.Close();
         var stdoutTask = proc.StandardOutput.ReadToEndAsync(cancel);
         var stderrTask = proc.StandardError.ReadToEndAsync(cancel);
         await proc.WaitForExitAsync(cancel).ConfigureAwait(false);
@@ -70,7 +74,7 @@ public sealed class CodexCliClient : IChatBackend
     public void Reset() => _turns.Clear();
 
     /// <summary>Construye argumentos seguros para Codex exec.</summary>
-    private IEnumerable<string> BuildArgs(string prompt, string outputPath, IReadOnlyList<ChatAttachment>? attachments)
+    private IEnumerable<string> BuildArgs(string outputPath, IReadOnlyList<ChatAttachment>? attachments)
     {
         yield return "exec";
         yield return "--skip-git-repo-check";
@@ -88,7 +92,6 @@ public sealed class CodexCliClient : IChatBackend
             yield return "--image";
             yield return imagePath;
         }
-        yield return prompt;
     }
 
     /// <summary>Combina reglas del sistema e historial reciente.</summary>
