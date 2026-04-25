@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Autodesk.Revit.UI;
+using RevitMcp.AddIn.Chat;
 using RevitMcp.AddIn.Commands;
 using RevitMcp.AddIn.Dispatching;
 using RevitMcp.AddIn.Http;
@@ -40,6 +41,7 @@ public sealed class RevitMcpApplication : IExternalApplication
             _httpServer = new HttpServer(DefaultPort, _dispatcher);
             _httpServer.Start();
 
+            RegisterMauCodeChat(application, _dispatcher);
             CreateRibbonUi(application);
 
             return Result.Succeeded;
@@ -79,7 +81,45 @@ public sealed class RevitMcpApplication : IExternalApplication
         if (largeIcon is not null) statusButton.LargeImage = largeIcon;
         if (smallIcon is not null) statusButton.Image = smallIcon;
 
+        // Botón "Mau Code" — abre el panel de chat anclable.
+        var chatButton = new PushButtonData(
+            name: "RevitAIChat",
+            text: "Revit AI",
+            assemblyName: assemblyPath,
+            className: "RevitMcp.AddIn.UI.OpenChatPaneCommand")
+        {
+            ToolTip = "Abre el panel de chat con la IA dentro de Revit.",
+            LongDescription =
+                "Revit AI — chatea en español para crear, modificar y analizar el " +
+                "modelo. Usa la API de Anthropic con tu propia key."
+        };
+        if (largeIcon is not null) chatButton.LargeImage = largeIcon;
+        if (smallIcon is not null) chatButton.Image = smallIcon;
+
         panel.AddItem(statusButton);
+        panel.AddItem(chatButton);
+    }
+
+    /// <summary>
+    /// Carga la configuración del chat, construye el orquestador (si hay
+    /// API key) y registra el DockablePane "Mau Code para Revit". El panel
+    /// queda oculto por defecto y se abre desde el botón de la cinta.
+    /// </summary>
+    private static void RegisterMauCodeChat(UIControlledApplication application, CommandDispatcher dispatcher)
+    {
+        var config = ChatConfig.Load();
+        ChatOrchestrator? orchestrator = null;
+        if (config.IsValid)
+        {
+            var client = new AnthropicClient(config);
+            orchestrator = new ChatOrchestrator(client, dispatcher);
+        }
+
+        var viewModel = new ChatViewModel(orchestrator, config.IsValid);
+        var pane = new ChatPane(viewModel);
+        var provider = new ChatPaneProvider(pane);
+
+        application.RegisterDockablePane(ChatPaneIds.RevitAIChat, "Revit AI", provider);
     }
 
     /// <summary>
