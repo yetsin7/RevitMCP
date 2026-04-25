@@ -24,7 +24,7 @@ Two pieces:
 | `addin/` | C# / .NET 10 / Revit 2027 SDK | Loads inside Revit, exposes a local HTTP API, executes commands on the UI thread via `ExternalEvent`. |
 | `server/` | TypeScript / `@modelcontextprotocol/sdk` | Speaks MCP over stdio with the AI client, forwards calls to the add-in. |
 
-## Available tools (27)
+## Available tools (45)
 
 ### Project / health
 | Tool | What it does |
@@ -40,6 +40,8 @@ Two pieces:
 | Tool | What it does |
 |---|---|
 | `create_wall` | Creates a wall between two points (mm) on a level. |
+| `create_wall_chain` | Creates a chain of connected walls from a list of points. |
+| `create_rectangular_room_walls` | Creates the 4 walls of a rectangular room. |
 
 ### Element editing
 | Tool | What it does |
@@ -69,12 +71,36 @@ Two pieces:
 | `place_door` | Places a door on a host wall. |
 | `place_window` | Places a window on a host wall. |
 
-### Slabs / roofs / rooms
+### Slabs / roofs / ceilings / rooms
 | Tool | What it does |
 |---|---|
 | `create_floor` | Creates a floor from a closed boundary. |
 | `create_roof_by_footprint` | Creates a flat roof from a closed boundary. |
+| `create_ceiling` | Creates a ceiling from a closed boundary. |
+| `create_floors_from_rooms` | Creates a floor under each room of a level following its boundary. |
 | `create_room` | Creates a room at a point inside a closed enclosure. |
+| `auto_create_rooms_from_walls` | Auto-places rooms in every enclosed region on a level. |
+
+### Auto-placement
+| Tool | What it does |
+|---|---|
+| `auto_place_doors` | Places one door at the centre of each given (or all) walls. |
+| `auto_place_windows` | Places one window at the centre of each given (or all) walls. |
+
+### Materials
+| Tool | What it does |
+|---|---|
+| `list_materials` | Lists project materials with id, name and color. |
+| `assign_material_to_element` | Assigns a material to an element (or to a layer of a host). |
+
+### Views
+| Tool | What it does |
+|---|---|
+| `list_views` | Lists views in the project, optionally by type. |
+| `create_floor_plan` | Creates a new plan view for a level. |
+| `create_section` | Creates a section between two points in plan. |
+| `create_elevation` | Creates an elevation marker + view. Requires active plan. |
+| `create_3d_view` | Creates an isometric 3D view. |
 
 ### Annotation
 | Tool | What it does |

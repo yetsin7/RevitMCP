@@ -132,6 +132,8 @@ public sealed class RevitMcpApplication : IExternalApplication
 
         // Muros
         registry.Register(new CreateWallCommand());
+        registry.Register(new CreateWallChainCommand());
+        registry.Register(new CreateRectangularRoomWallsCommand());
 
         // Edición de elementos
         registry.Register(new DeleteElementCommand());
@@ -156,12 +158,30 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new PlaceDoorCommand());
         registry.Register(new PlaceWindowCommand());
 
-        // Pisos y cubiertas
+        // Pisos, cubiertas y cielos
         registry.Register(new CreateFloorCommand());
         registry.Register(new CreateRoofByFootprintCommand());
+        registry.Register(new CreateCeilingCommand());
+        registry.Register(new CreateFloorsFromRoomsCommand());
 
         // Habitaciones
         registry.Register(new CreateRoomCommand());
+        registry.Register(new AutoCreateRoomsFromWallsCommand());
+
+        // Auto-colocación
+        registry.Register(new AutoPlaceDoorsCommand());
+        registry.Register(new AutoPlaceWindowsCommand());
+
+        // Materiales
+        registry.Register(new ListMaterialsCommand());
+        registry.Register(new AssignMaterialToElementCommand());
+
+        // Vistas
+        registry.Register(new ListViewsCommand());
+        registry.Register(new CreateFloorPlanCommand());
+        registry.Register(new CreateSectionCommand());
+        registry.Register(new CreateElevationCommand());
+        registry.Register(new Create3DViewCommand());
 
         // Anotación
         registry.Register(new CreateDimensionCommand());

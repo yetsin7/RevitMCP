@@ -101,6 +101,32 @@ server.tool(
   async (args) => asTextContent(await client.execute("create_wall", args)),
 );
 
+server.tool(
+  "create_wall_chain",
+  "Crea una cadena de muros conectados a partir de una lista de puntos (mm). Útil para perímetros y formas no rectangulares.",
+  {
+    points: z.array(z.object({ x_mm: z.number(), y_mm: z.number() })).min(2),
+    height_mm: z.number().optional(),
+    closed: z.boolean().optional().describe("Si true, cierra la cadena."),
+    level_name: z.string().optional(),
+  },
+  async (args) => asTextContent(await client.execute("create_wall_chain", args)),
+);
+
+server.tool(
+  "create_rectangular_room_walls",
+  "Crea los 4 muros de una habitación rectangular dada por esquina inferior izquierda y dimensiones (mm).",
+  {
+    x_mm: z.number(),
+    y_mm: z.number(),
+    width_mm: z.number(),
+    depth_mm: z.number(),
+    height_mm: z.number().optional(),
+    level_name: z.string().optional(),
+  },
+  async (args) => asTextContent(await client.execute("create_rectangular_room_walls", args)),
+);
+
 // ─── Edición de elementos ───────────────────────────────────────────
 
 server.tool(
@@ -282,6 +308,28 @@ server.tool(
   async (args) => asTextContent(await client.execute("create_roof_by_footprint", args)),
 );
 
+server.tool(
+  "create_ceiling",
+  "Crea un cielo (ceiling) a partir de un contorno cerrado en planta.",
+  {
+    boundary: boundarySchema,
+    level_name: z.string().optional(),
+    ceiling_type_name: z.string().optional(),
+    height_offset_mm: z.number().optional().describe("Altura del cielo sobre el nivel (default 2700)."),
+  },
+  async (args) => asTextContent(await client.execute("create_ceiling", args)),
+);
+
+server.tool(
+  "create_floors_from_rooms",
+  "Crea un piso debajo de cada habitación de un nivel, siguiendo su contorno. Usar después de auto_create_rooms_from_walls.",
+  {
+    level_name: z.string().optional(),
+    floor_type_name: z.string().optional(),
+  },
+  async (args) => asTextContent(await client.execute("create_floors_from_rooms", args)),
+);
+
 // ─── Habitaciones ───────────────────────────────────────────────────
 
 server.tool(
@@ -295,6 +343,109 @@ server.tool(
     number: z.string().optional(),
   },
   async (args) => asTextContent(await client.execute("create_room", args)),
+);
+
+server.tool(
+  "auto_create_rooms_from_walls",
+  "Detecta regiones cerradas por muros en un nivel y coloca una habitación en cada una automáticamente.",
+  { level_name: z.string().optional() },
+  async (args) => asTextContent(await client.execute("auto_create_rooms_from_walls", args)),
+);
+
+// ─── Auto-colocación ────────────────────────────────────────────────
+
+server.tool(
+  "auto_place_doors",
+  "Coloca una puerta del tipo dado en el centro de cada muro indicado (o de todos los muros del nivel).",
+  {
+    door_type_id: z.number().describe("Id del FamilySymbol de la puerta."),
+    wall_ids: z.array(z.number()).optional().describe("Si se omite, procesa todos los muros del nivel."),
+    level_name: z.string().optional(),
+  },
+  async (args) => asTextContent(await client.execute("auto_place_doors", args)),
+);
+
+server.tool(
+  "auto_place_windows",
+  "Coloca una ventana del tipo dado en el centro de cada muro indicado (o de todos los muros del nivel).",
+  {
+    window_type_id: z.number(),
+    wall_ids: z.array(z.number()).optional(),
+    level_name: z.string().optional(),
+    sill_height_mm: z.number().optional(),
+  },
+  async (args) => asTextContent(await client.execute("auto_place_windows", args)),
+);
+
+// ─── Materiales ─────────────────────────────────────────────────────
+
+server.tool(
+  "list_materials",
+  "Lista todos los materiales del proyecto con id, nombre y color.",
+  {},
+  async () => asTextContent(await client.execute("list_materials")),
+);
+
+server.tool(
+  "assign_material_to_element",
+  "Asigna un material a un elemento. Para hosts compuestos, opcionalmente a una capa específica.",
+  {
+    element_id: z.number(),
+    material_id: z.number(),
+    layer_index: z.number().int().optional().describe("Para muros/pisos compuestos: índice de capa (0 = exterior)."),
+  },
+  async (args) => asTextContent(await client.execute("assign_material_to_element", args)),
+);
+
+// ─── Vistas ─────────────────────────────────────────────────────────
+
+server.tool(
+  "list_views",
+  "Lista las vistas del proyecto, opcionalmente filtradas por tipo (FloorPlan, Section, Elevation, ThreeD, etc.).",
+  { view_type: z.string().optional() },
+  async (args) => asTextContent(await client.execute("list_views", args)),
+);
+
+server.tool(
+  "create_floor_plan",
+  "Crea una nueva vista de planta para un nivel.",
+  {
+    level_name: z.string(),
+    view_name: z.string().optional(),
+  },
+  async (args) => asTextContent(await client.execute("create_floor_plan", args)),
+);
+
+server.tool(
+  "create_section",
+  "Crea una sección entre dos puntos (mm) en planta.",
+  {
+    x1_mm: z.number(),
+    y1_mm: z.number(),
+    x2_mm: z.number(),
+    y2_mm: z.number(),
+    depth_mm: z.number().optional().describe("Profundidad de la sección (default 5000)."),
+    height_mm: z.number().optional().describe("Altura visible (default 5000)."),
+  },
+  async (args) => asTextContent(await client.execute("create_section", args)),
+);
+
+server.tool(
+  "create_elevation",
+  "Crea un alzado en un punto. Requiere vista de planta activa. direction_index: 0=N, 1=E, 2=S, 3=W.",
+  {
+    x_mm: z.number(),
+    y_mm: z.number(),
+    direction_index: z.number().int().min(0).max(3).optional(),
+  },
+  async (args) => asTextContent(await client.execute("create_elevation", args)),
+);
+
+server.tool(
+  "create_3d_view",
+  "Crea una vista 3D isométrica del modelo.",
+  { view_name: z.string().optional() },
+  async (args) => asTextContent(await client.execute("create_3d_view", args)),
 );
 
 // ─── Anotación ──────────────────────────────────────────────────────
