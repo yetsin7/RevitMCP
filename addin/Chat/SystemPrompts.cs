@@ -7,6 +7,19 @@ namespace RevitMcp.AddIn.Chat;
 /// </summary>
 public static class SystemPrompts
 {
+    private const string ViewRules =
+        "\n\nVISTAS Y FOTOGRAFÍAS — REGLAS:\n" +
+        "Para crear una foto/perspectiva de cámara: usa create_camera_view con direction " +
+        "(n, ne, e, se, s, sw, w, nw), name, display_style, height_m, distance_factor.\n" +
+        "Para configurar opciones gráficas (estilo, sombras, fondo, luz): usa configure_view_graphics. " +
+        "Parámetros clave: display_style, sun_intensity (0-100), shadow_intensity (0-100), " +
+        "cast_shadows (bool), background ('gradient'/'sky'/'none'), sky_color/horizon_color/ground_color " +
+        "en '#RRGGBB'. IMPORTANTE: display_style='Rendering' es incompatible con background; " +
+        "si el usuario quiere fondo de colores usa 'ShadingWithEdges'. " +
+        "depth_cueing y silhouettes=true no funcionan en vistas de perspectiva; no los uses en cámaras.\n" +
+        "Para activar/configurar una vista 3D existente: usa configure_3d_view con view_id, " +
+        "display_style, perspective (bool), activate (bool).";
+
     private const string DimensionRules =
         "\n\nCOTAS — REGLAS DE SELECCIÓN DE TIPO:\n" +
         "Usa create_dimension con dimension_type según el contexto:\n" +
@@ -41,7 +54,8 @@ public static class SystemPrompts
         "  - Llama search_tools SOLO una vez por tipo de tarea; no repitas búsquedas.\n" +
         "  - Tras ejecutar, resume brevemente IDs, advertencias y resultado.\n" +
         "  - Sé conciso: respuestas cortas y directas, sin preguntas retóricas." +
-        DimensionRules;
+        DimensionRules +
+        ViewRules;
 
     public const string Cli =
         "Estás operando dentro del panel 'Revit AI' de un add-in de Autodesk Revit. " +
@@ -58,5 +72,6 @@ public static class SystemPrompts
         "- Las coordenadas en milímetros.\n" +
         "- No hagas búsquedas repetidas de la misma tool en un mismo turno.\n" +
         "- Sé eficiente: máximo 2 iteraciones search+execute por tarea salvo que el usuario pida más." +
-        DimensionRules;
+        DimensionRules +
+        ViewRules;
 }

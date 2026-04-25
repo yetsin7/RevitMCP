@@ -456,14 +456,6 @@
       "input_schema": { "type": "object", "properties": { "area_m2": { "type": "number" }, "bedrooms": { "type": "integer" }, "bathrooms": { "type": "integer" } }, "required": [] }
     },
     {
-      "name": "auto_dimension_walls",
-      "description": "Acota automáticamente todos los muros de la vista activa en planta. Crea cadenas de cotas horizontales para muros verticales y verticales para muros horizontales.",
-      "category": "annotation",
-      "risk": "medium",
-      "tags": ["dimension", "cota", "acotar", "medir", "walls", "muros", "auto dimension"],
-      "input_schema": { "type": "object", "properties": {}, "required": [] }
-    },
-    {
       "name": "configure_3d_view",
       "description": "Configura una vista 3D existente: activa estilo visual, alterna a perspectiva y/o la convierte en vista activa.",
       "category": "views",
