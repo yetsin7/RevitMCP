@@ -454,6 +454,40 @@
       "risk": "low",
       "tags": ["layout", "distribución", "casa", "house", "plan", "generate house"],
       "input_schema": { "type": "object", "properties": { "area_m2": { "type": "number" }, "bedrooms": { "type": "integer" }, "bathrooms": { "type": "integer" } }, "required": [] }
+    },
+    {
+      "name": "auto_dimension_walls",
+      "description": "Acota automáticamente todos los muros de la vista activa en planta. Crea cadenas de cotas horizontales para muros verticales y verticales para muros horizontales.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["dimension", "cota", "acotar", "medir", "walls", "muros", "auto dimension"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "configure_3d_view",
+      "description": "Configura una vista 3D existente: activa estilo visual, alterna a perspectiva y/o la convierte en vista activa.",
+      "category": "views",
+      "risk": "low",
+      "tags": ["3d", "view", "vista", "perspective", "perspectiva", "display style", "estilo visual", "configure", "configurar"],
+      "input_schema": { "type": "object", "properties": { "view_id": { "type": "number" }, "display_style": { "type": "string" }, "perspective": { "type": "boolean" }, "activate": { "type": "boolean" } }, "required": [] }
+    },
+    {
+      "name": "create_camera_view",
+      "description": "Crea una vista de cámara en perspectiva apuntando al edificio desde una dirección cardinal (n, s, e, w, ne, nw, se, sw). Calcula la posición automáticamente. Aplica estilo visual y sombras solares.",
+      "category": "views",
+      "risk": "low",
+      "tags": ["camera", "cámara", "foto", "photograph", "perspective", "perspectiva", "3d view", "render", "rendering", "suroeste", "southwest", "norte", "south", "east", "west"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "direction": { "type": "string", "description": "Cardinal direction: n, ne, e, se, s, sw, w, nw" },
+          "name": { "type": "string", "description": "Name for the new view" },
+          "display_style": { "type": "string", "description": "Rendering, ShadingWithEdges, Shading, Wireframe, etc." },
+          "height_m": { "type": "number", "description": "Camera height in meters above ground" },
+          "distance_factor": { "type": "number", "description": "Camera distance multiplier relative to model diagonal" }
+        },
+        "required": []
+      }
     }
   ]
 }
