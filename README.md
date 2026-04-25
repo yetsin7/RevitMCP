@@ -24,8 +24,9 @@ Two pieces:
 | `addin/` | C# / .NET 10 / Revit 2027 SDK | Loads inside Revit, exposes a local HTTP API, executes commands on the UI thread via `ExternalEvent`. |
 | `server/` | TypeScript / `@modelcontextprotocol/sdk` | Speaks MCP over stdio with the AI client, forwards calls to the add-in. |
 
-## Available tools
+## Available tools (27)
 
+### Project / health
 | Tool | What it does |
 |---|---|
 | `ping` | Health check. Returns Revit version + active document. |
@@ -34,7 +35,59 @@ Two pieces:
 | `new_project` | Creates a new project from a template. |
 | `open_project` | Opens an existing `.rvt` file. |
 | `list_levels` | Returns levels in the active document. |
+
+### Walls
+| Tool | What it does |
+|---|---|
 | `create_wall` | Creates a wall between two points (mm) on a level. |
+
+### Element editing
+| Tool | What it does |
+|---|---|
+| `delete_element` | Deletes an element by id. |
+| `move_element` | Moves an element by a (dx, dy, dz) vector in mm. |
+| `copy_element` | Copies an element with offset; returns new ids. |
+| `rotate_element` | Rotates an element around a vertical axis. |
+
+### Inspection
+| Tool | What it does |
+|---|---|
+| `get_element_parameters` | Returns all parameters of an element. |
+| `set_element_parameter` | Assigns a parameter value by name. |
+| `get_element_geometry` | Returns bounding box and location. |
+
+### Families
+| Tool | What it does |
+|---|---|
+| `list_family_types` | Lists loaded family types, optionally by category. |
+| `load_family` | Loads a `.rfa` file into the active project. |
+| `place_family_instance` | Places a family instance at a point on a level. |
+
+### Hosted elements
+| Tool | What it does |
+|---|---|
+| `place_door` | Places a door on a host wall. |
+| `place_window` | Places a window on a host wall. |
+
+### Slabs / roofs / rooms
+| Tool | What it does |
+|---|---|
+| `create_floor` | Creates a floor from a closed boundary. |
+| `create_roof_by_footprint` | Creates a flat roof from a closed boundary. |
+| `create_room` | Creates a room at a point inside a closed enclosure. |
+
+### Annotation
+| Tool | What it does |
+|---|---|
+| `create_dimension` | Aligned dimension between 2+ elements (walls). |
+| `create_text_note` | Creates a text note in the active view. |
+| `create_tag` | Tags an element in the active view. |
+
+### Documentation
+| Tool | What it does |
+|---|---|
+| `create_sheet` | Creates a new sheet using the first available titleblock. |
+| `place_view_on_sheet` | Places a view on a sheet. |
 
 ## Quick start
 

@@ -117,15 +117,59 @@ public sealed class RevitMcpApplication : IExternalApplication
 
     /// <summary>
     /// Registra los comandos disponibles. Cada comando expone una operación
-    /// de la API de Revit (crear muro, listar plantillas, etc.).
+    /// de la API de Revit. Mantén este registro alineado con los <c>tools</c>
+    /// que expone el servidor MCP en <c>server/src/index.ts</c>.
     /// </summary>
     private static void RegisterBuiltInCommands(CommandRegistry registry)
     {
+        // Proyecto / salud
         registry.Register(new PingCommand());
         registry.Register(new ListTemplatesCommand());
         registry.Register(new ListLevelsCommand());
         registry.Register(new NewProjectCommand());
         registry.Register(new OpenProjectCommand());
+        registry.Register(new SaveProjectCommand());
+
+        // Muros
         registry.Register(new CreateWallCommand());
+
+        // Edición de elementos
+        registry.Register(new DeleteElementCommand());
+        registry.Register(new DeleteElementsCommand());
+        registry.Register(new MoveElementCommand());
+        registry.Register(new CopyElementCommand());
+        registry.Register(new RotateElementCommand());
+
+        // Inspección
+        registry.Register(new GetElementByIdCommand());
+        registry.Register(new GetElementsByCategoryCommand());
+        registry.Register(new GetElementParametersCommand());
+        registry.Register(new SetElementParameterCommand());
+        registry.Register(new GetElementGeometryCommand());
+
+        // Familias e instancias
+        registry.Register(new ListFamilyTypesCommand());
+        registry.Register(new LoadFamilyCommand());
+        registry.Register(new PlaceFamilyInstanceCommand());
+
+        // Elementos hospedados
+        registry.Register(new PlaceDoorCommand());
+        registry.Register(new PlaceWindowCommand());
+
+        // Pisos y cubiertas
+        registry.Register(new CreateFloorCommand());
+        registry.Register(new CreateRoofByFootprintCommand());
+
+        // Habitaciones
+        registry.Register(new CreateRoomCommand());
+
+        // Anotación
+        registry.Register(new CreateDimensionCommand());
+        registry.Register(new CreateTextNoteCommand());
+        registry.Register(new CreateTagCommand());
+
+        // Documentación
+        registry.Register(new CreateSheetCommand());
+        registry.Register(new PlaceViewOnSheetCommand());
     }
 }
