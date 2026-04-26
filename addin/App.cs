@@ -343,5 +343,7 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new SetWallConstraintsCommand());
         registry.Register(new CreateStaircaseCommand());
         registry.Register(new CreateBalconyCommand());
+        registry.Register(new CreatePolygonFloorCommand());
+        registry.Register(new CreateWallsByOutlineCommand());
     }
 }

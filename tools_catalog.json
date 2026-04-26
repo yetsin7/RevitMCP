@@ -1484,6 +1484,43 @@
         },
         "required": ["points", "level_name"]
       }
+    },
+    {
+      "name": "create_polygon_floor",
+      "description": "Crea un suelo/losa con forma poligonal arbitraria (L, T, U, etc.). Más flexible que create_floor para plantas irregulares.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["suelo poligonal", "polygon floor", "losa irregular", "forma L", "forma U", "forjado"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "points":           { "type": "array", "items": { "type": "object" }, "description": "Vértices del polígono [{x_mm,y_mm}]." },
+          "level_name":       { "type": "string", "description": "Nivel base." },
+          "floor_type_name":  { "type": "string", "description": "Nombre parcial del tipo de suelo (opcional)." },
+          "height_offset_mm": { "type": "number", "description": "Desfase vertical en mm (default 0)." },
+          "structural":       { "type": "boolean","description": "Marcar como suelo estructural (default false)." }
+        },
+        "required": ["points", "level_name"]
+      }
+    },
+    {
+      "name": "create_walls_by_outline",
+      "description": "Crea todos los muros de un contorno poligonal cerrado en una sola llamada. Ideal para crear la planta completa de un piso. Recorre los vértices y crea un muro entre cada par.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["muros contorno", "walls outline", "perímetro muros", "contorno planta", "planta piso", "segunda planta muros"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "points":         { "type": "array", "items": { "type": "object" }, "description": "Vértices del contorno [{x_mm,y_mm}]." },
+          "height_mm":      { "type": "number", "description": "Altura de los muros en mm." },
+          "level_name":     { "type": "string", "description": "Nivel base." },
+          "wall_type_name": { "type": "string", "description": "Nombre parcial del tipo de muro (opcional)." },
+          "base_offset_mm": { "type": "number", "description": "Desfase de la base en mm (default 0)." },
+          "close":          { "type": "boolean","description": "Cerrar contorno último→primero vértice (default true)." }
+        },
+        "required": ["points", "height_mm", "level_name"]
+      }
     }
   ]
 }
