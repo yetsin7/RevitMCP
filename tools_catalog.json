@@ -1373,6 +1373,61 @@
       "risk": "low",
       "tags": ["fases", "phases", "listar fases", "secuencia fases"],
       "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "create_arc_wall",
+      "description": "Crea un muro curvo (arco) definido por tres puntos: inicio, punto medio y fin. Útil para paredes curvas, salas redondas y escaleras de caracol.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["muro curvo", "arc wall", "pared curva", "arco", "muro circular", "curva"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "start_x_mm":     { "type": "number" },
+          "start_y_mm":     { "type": "number" },
+          "mid_x_mm":       { "type": "number", "description": "Punto intermedio sobre el arco." },
+          "mid_y_mm":       { "type": "number" },
+          "end_x_mm":       { "type": "number" },
+          "end_y_mm":       { "type": "number" },
+          "height_mm":      { "type": "number" },
+          "level_name":     { "type": "string", "description": "Nivel base (opcional)." },
+          "wall_type_name": { "type": "string", "description": "Nombre parcial del tipo de muro (opcional)." },
+          "base_offset_mm": { "type": "number", "description": "Desfase de la base en mm (default 0)." }
+        },
+        "required": ["start_x_mm", "start_y_mm", "mid_x_mm", "mid_y_mm", "end_x_mm", "end_y_mm", "height_mm"]
+      }
+    },
+    {
+      "name": "export_dwg",
+      "description": "Exporta vistas o láminas del proyecto a formato DWG o DXF. Compatible con AutoCAD 2007-2018.",
+      "category": "export",
+      "risk": "high",
+      "tags": ["exportar dwg", "export dwg", "autocad", "dxf", "exportar autocad", "dwg export"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "output_folder": { "type": "string",  "description": "Carpeta destino (opcional)." },
+          "view_ids":      { "type": "array",   "items": { "type": "number" }, "description": "IDs de vistas/láminas (opcional)." },
+          "format":        { "type": "string",  "description": "\"dwg\" o \"dxf\" (default dwg)." },
+          "version":       { "type": "string",  "description": "\"2007\",\"2010\",\"2013\",\"2018\" (default 2018)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_wall_data",
+      "description": "Devuelve datos geométricos de muros: puntos inicio/fin, longitud, altura, tipo, nivel y si es curvo. Filtra por wall_id, view_id o lista todos.",
+      "category": "model",
+      "risk": "low",
+      "tags": ["datos muro", "wall data", "geometría muro", "longitud muro", "altura muro", "inicio fin muro"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "wall_id": { "type": "number", "description": "ID de un muro específico (opcional)." },
+          "view_id": { "type": "number", "description": "Filtrar muros en esta vista (opcional)." }
+        },
+        "required": []
+      }
     }
   ]
 }

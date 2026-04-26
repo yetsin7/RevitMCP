@@ -337,5 +337,8 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new ListGroupsCommand());
         registry.Register(new SetElementPhaseCommand());
         registry.Register(new ListPhasesCommand());
+        registry.Register(new CreateArcWallCommand());
+        registry.Register(new ExportDwgCommand());
+        registry.Register(new GetWallDataCommand());
     }
 }
