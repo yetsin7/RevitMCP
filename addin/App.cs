@@ -318,5 +318,14 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new CreateCalloutCommand());
         registry.Register(new TagAllInViewCommand());
         registry.Register(new CreateViewFilterCommand());
+        registry.Register(new ListSheetsCommand());
+        registry.Register(new GetRoomDataCommand());
+        registry.Register(new CreateRevisionCommand());
+        registry.Register(new ListRevisionsCommand());
+        registry.Register(new GetElementsByCategoryBatchCommand());
+        registry.Register(new AlignViewportsOnSheetCommand());
+        registry.Register(new CreateSpotElevationCommand());
+        registry.Register(new CreateOpeningCommand());
+        registry.Register(new CreateLinearArrayCommand());
     }
 }

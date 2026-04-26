@@ -1081,6 +1081,145 @@
         },
         "required": ["view_id", "filter_name", "category_name", "param_name", "param_value"]
       }
+    },
+    {
+      "name": "list_sheets",
+      "description": "Lista todas las láminas del proyecto con número, nombre, viewports colocados y tablas de planificación. Útil para auditar el juego de planos completo.",
+      "category": "sheet",
+      "risk": "low",
+      "tags": ["láminas", "sheets", "planos", "lista láminas", "índice planos", "hojas"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "get_room_data",
+      "description": "Devuelve datos detallados de habitaciones/espacios: nombre, número, área (m²), perímetro, nivel y coordenadas del punto de inserción. Filtrable por vista o por room_id específico.",
+      "category": "model",
+      "risk": "low",
+      "tags": ["habitaciones", "rooms", "área habitación", "m2", "room data", "espacios", "nombre habitación"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id": { "type": "number", "description": "Filtrar por vista (opcional)." },
+          "room_id": { "type": "number", "description": "ID de un único room a consultar (opcional)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "create_revision",
+      "description": "Crea una revisión en el proyecto para control de emisión de planos. Aparece en la tabla de revisiones del bloque de título. Opcionalmente la asigna a láminas específicas.",
+      "category": "sheet",
+      "risk": "medium",
+      "tags": ["revisión", "revision", "emisión", "control cambios", "rev", "issued", "tabla revisiones"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "revision_date":   { "type": "string",  "description": "Fecha de la revisión (ej: '2026-04-25')." },
+          "description":     { "type": "string",  "description": "Descripción/nota de la revisión." },
+          "issued_by":       { "type": "string",  "description": "Nombre del emisor (opcional)." },
+          "issued_to":       { "type": "string",  "description": "Destinatario (opcional)." },
+          "revision_number": { "type": "string",  "description": "Número personalizado 'A','01',etc (opcional)." },
+          "sheet_ids":       { "type": "array",   "items": { "type": "number" }, "description": "Láminas a las que asignar la revisión (opcional)." }
+        },
+        "required": ["revision_date", "description"]
+      }
+    },
+    {
+      "name": "list_revisions",
+      "description": "Lista todas las revisiones del proyecto con fechas, descripciones y láminas asignadas.",
+      "category": "sheet",
+      "risk": "low",
+      "tags": ["revisiones", "revisions", "historial cambios", "lista revisiones", "tabla revisiones"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "get_elements_batch",
+      "description": "Recupera elementos de múltiples categorías en una sola llamada. Devuelve conteo e IDs por categoría. Soporta filtrado por vista o nivel. Muy eficiente para auditar el modelo.",
+      "category": "model",
+      "risk": "low",
+      "tags": ["elementos batch", "múltiples categorías", "resumen modelo", "contar elementos", "inventario"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "categories":        { "type": "array", "items": { "type": "string" }, "description": "Lista de categorías: Walls, Doors, Windows, Rooms, Floors, Columns, Stairs, Furniture, Roofs, Ceilings, Beams, Railing, Grids, Levels." },
+          "view_id":           { "type": "number", "description": "Filtrar por vista (opcional)." },
+          "level_name":        { "type": "string", "description": "Filtrar por nombre de nivel (opcional)." },
+          "include_type_info": { "type": "boolean", "description": "Incluir nombre de familia y tipo (default false)." }
+        },
+        "required": ["categories"]
+      }
+    },
+    {
+      "name": "align_viewports_on_sheet",
+      "description": "Distribuye y alinea viewports en una lámina en forma de cuadrícula. Calcula automáticamente las posiciones basándose en los tamaños de los viewports.",
+      "category": "sheet",
+      "risk": "medium",
+      "tags": ["alinear viewports", "organizar planos", "cuadrícula viewports", "distribuir vistas", "layout lámina"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sheet_id":     { "type": "number", "description": "ID de la lámina." },
+          "viewport_ids": { "type": "array", "items": { "type": "number" }, "description": "IDs de viewports a organizar." },
+          "columns":      { "type": "number", "description": "Número de columnas en la cuadrícula (default 2)." },
+          "margin_mm":    { "type": "number", "description": "Margen exterior en mm (default 10)." },
+          "gap_mm":       { "type": "number", "description": "Separación entre viewports en mm (default 8)." },
+          "start_x_mm":   { "type": "number", "description": "X inicial del área de viewports (default = margin)." },
+          "start_y_mm":   { "type": "number", "description": "Y inicial desde abajo (default = margin)." }
+        },
+        "required": ["sheet_id", "viewport_ids"]
+      }
+    },
+    {
+      "name": "create_spot_elevation",
+      "description": "Crea una cota de nivel (spot elevation) en una vista de planta que muestra la elevación absoluta de un punto del modelo.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["cota nivel", "spot elevation", "elevación punto", "cota absoluta", "nivel suelo"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id": { "type": "number", "description": "Vista de planta donde colocar la cota." },
+          "x_mm":    { "type": "number", "description": "Coordenada X del punto a anotar en mm." },
+          "y_mm":    { "type": "number", "description": "Coordenada Y del punto a anotar en mm." },
+          "leader":  { "type": "boolean", "description": "Mostrar línea de referencia (default true)." }
+        },
+        "required": ["view_id", "x_mm", "y_mm"]
+      }
+    },
+    {
+      "name": "create_opening",
+      "description": "Crea una apertura rectangular en un muro, suelo o techo. Útil para huecos de instalaciones, pasos de escaleras y aperturas estructurales.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["apertura", "opening", "hueco muro", "hueco suelo", "paso instalaciones", "abertura"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "host_id":    { "type": "number", "description": "ID del muro, suelo o techo que recibe la apertura." },
+          "x_mm":       { "type": "number", "description": "Centro X de la apertura en mm." },
+          "y_mm":       { "type": "number", "description": "Centro Y de la apertura en mm." },
+          "width_mm":   { "type": "number", "description": "Ancho de la apertura en mm." },
+          "height_mm":  { "type": "number", "description": "Alto de la apertura en mm (para muros y suelos)." }
+        },
+        "required": ["host_id", "x_mm", "y_mm", "width_mm"]
+      }
+    },
+    {
+      "name": "create_linear_array",
+      "description": "Crea copias lineales de uno o más elementos con un desplazamiento constante (array lineal). Los elementos copiados son independientes, no agrupados.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["array lineal", "copia lineal", "repetición elementos", "patrón lineal", "linear array", "multiplicar elementos"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_ids": { "type": "array", "items": { "type": "number" }, "description": "IDs de los elementos a repetir." },
+          "count":       { "type": "number", "description": "Número total de copias incluyendo el original (mín. 2)." },
+          "dx_mm":       { "type": "number", "description": "Desplazamiento X entre copias en mm." },
+          "dy_mm":       { "type": "number", "description": "Desplazamiento Y entre copias en mm." }
+        },
+        "required": ["element_ids", "count", "dx_mm", "dy_mm"]
+      }
     }
   ]
 }
