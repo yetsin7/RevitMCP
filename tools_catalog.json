@@ -1428,6 +1428,62 @@
         },
         "required": []
       }
+    },
+    {
+      "name": "set_wall_constraints",
+      "description": "Modifica el nivel base, desfase base, nivel superior y altura de uno o varios muros. Permite ajustar restricciones sin recrear los muros.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["restricciones muro", "wall constraints", "altura muro", "nivel base muro", "nivel superior muro", "ajustar altura"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "wall_ids":               { "type": "array", "items": { "type": "number" }, "description": "IDs de los muros a modificar." },
+          "base_level_name":        { "type": "string",  "description": "Nombre del nivel base (opcional)." },
+          "base_offset_mm":         { "type": "number",  "description": "Desfase de la base en mm (opcional)." },
+          "top_level_name":         { "type": "string",  "description": "Nombre del nivel superior (opcional)." },
+          "top_offset_mm":          { "type": "number",  "description": "Desfase superior en mm (opcional)." },
+          "unconnected_height_mm":  { "type": "number",  "description": "Altura sin conexión en mm (opcional)." }
+        },
+        "required": ["wall_ids"]
+      }
+    },
+    {
+      "name": "create_staircase",
+      "description": "Crea una escalera recta completa entre dos niveles con cálculo automático del número de escalones (peralte ~175mm). Versión simplificada de create_stair.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["escalera", "staircase", "stair", "segunda planta", "escalones", "tramo recto"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "base_level_name": { "type": "string", "description": "Nivel de inicio." },
+          "top_level_name":  { "type": "string", "description": "Nivel de llegada." },
+          "start_x_mm":      { "type": "number", "description": "Punto inferior X en mm." },
+          "start_y_mm":      { "type": "number", "description": "Punto inferior Y en mm." },
+          "end_x_mm":        { "type": "number", "description": "Dirección de subida X en mm." },
+          "end_y_mm":        { "type": "number", "description": "Dirección de subida Y en mm." },
+          "width_mm":        { "type": "number", "description": "Ancho en mm (default 1200)." }
+        },
+        "required": ["base_level_name", "top_level_name", "start_x_mm", "start_y_mm", "end_x_mm", "end_y_mm"]
+      }
+    },
+    {
+      "name": "create_balcony",
+      "description": "Crea un balcón completo: losa de suelo + barandilla perimetral automática. Se define por un polígono de vértices en mm.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["balcón", "balcony", "terraza", "losa balcón", "barandilla balcón", "segunda planta", "voladizo"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "points":          { "type": "array", "items": { "type": "object", "properties": { "x_mm": {"type":"number"}, "y_mm": {"type":"number"} } }, "description": "Vértices del contorno del balcón [{x_mm,y_mm}]." },
+          "level_name":      { "type": "string", "description": "Nivel donde se coloca el balcón." },
+          "floor_type_name": { "type": "string", "description": "Tipo de suelo/losa (opcional)." },
+          "railing":         { "type": "boolean","description": "Crear barandilla perimetral automática (default true)." }
+        },
+        "required": ["points", "level_name"]
+      }
     }
   ]
 }

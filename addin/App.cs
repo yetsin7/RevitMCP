@@ -340,5 +340,8 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new CreateArcWallCommand());
         registry.Register(new ExportDwgCommand());
         registry.Register(new GetWallDataCommand());
+        registry.Register(new SetWallConstraintsCommand());
+        registry.Register(new CreateStaircaseCommand());
+        registry.Register(new CreateBalconyCommand());
     }
 }
