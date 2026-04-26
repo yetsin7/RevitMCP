@@ -1521,6 +1521,48 @@
         },
         "required": ["points", "height_mm", "level_name"]
       }
+    },
+    {
+      "name": "set_section_box",
+      "description": "Activa y configura el Section Box de una vista 3D para mostrar solo una zona del modelo. Útil para vistas 3D por nivel, cuadrante o zona específica.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["section box", "caja de sección", "vista 3D zona", "cortar vista 3D", "nivel 3D", "zona 3D"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":  { "type": "number", "description": "ID de una vista 3D." },
+          "min_x_mm": { "type": "number" }, "min_y_mm": { "type": "number" }, "min_z_mm": { "type": "number" },
+          "max_x_mm": { "type": "number" }, "max_y_mm": { "type": "number" }, "max_z_mm": { "type": "number" },
+          "enabled":  { "type": "boolean", "description": "Activar/desactivar section box (default true)." }
+        },
+        "required": ["view_id"]
+      }
+    },
+    {
+      "name": "export_image",
+      "description": "Exporta una vista como imagen PNG o JPG con resolución configurable.",
+      "category": "export",
+      "risk": "high",
+      "tags": ["exportar imagen", "export image", "PNG", "JPG", "render vista", "captura pantalla"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":     { "type": "number", "description": "Vista a exportar (opcional, usa la activa)." },
+          "output_path": { "type": "string", "description": "Ruta del archivo de salida (opcional)." },
+          "format":      { "type": "string", "description": "\"PNG\" o \"JPG\" (default PNG)." },
+          "pixel_width": { "type": "number", "description": "Ancho en píxeles (default 1920)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_model_summary",
+      "description": "Devuelve un resumen completo del modelo en una sola llamada: niveles, conteo de elementos por categoría, lista de vistas, láminas y datos del proyecto. Ideal para que la IA comprenda el estado actual del proyecto.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["resumen modelo", "model summary", "estado proyecto", "visión general", "conteo total", "resumen completo"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
     }
   ]
 }

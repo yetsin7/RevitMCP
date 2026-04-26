@@ -186,12 +186,23 @@ public sealed class RevitMcpApplication : IExternalApplication
     /// </summary>
     private static void OnDialogBoxShowing(object? sender, DialogBoxShowingEventArgs e)
     {
-        if (!CommandDispatcher.IsExecutingCommand) return;
+        // Auto-cerrar diálogos informativos de esquema/advertencia (DialogId conocidos)
+        // para evitar bloqueos al abrir proyectos.
+        if (e is TaskDialogShowingEventArgs td)
+        {
+            // "esquema incorrecto" y similares son solo avisos — cerrar automáticamente
+            bool isInfoOnly = td.DialogId?.Contains("WrongSchema", StringComparison.OrdinalIgnoreCase) == true
+                || td.DialogId?.Contains("Schema", StringComparison.OrdinalIgnoreCase) == true;
 
-        if (e is TaskDialogShowingEventArgs)
-            e.OverrideResult((int)TaskDialogResult.Yes);
-        else
+            if (CommandDispatcher.IsExecutingCommand)
+                e.OverrideResult((int)TaskDialogResult.Yes);
+            else if (isInfoOnly)
+                e.OverrideResult((int)TaskDialogResult.Close);
+        }
+        else if (CommandDispatcher.IsExecutingCommand)
+        {
             e.OverrideResult(1); // IDOK para MessageBox
+        }
     }
 
     /// <summary>
@@ -345,5 +356,8 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new CreateBalconyCommand());
         registry.Register(new CreatePolygonFloorCommand());
         registry.Register(new CreateWallsByOutlineCommand());
+        registry.Register(new CreateSectionBoxCommand());
+        registry.Register(new ExportImageCommand());
+        registry.Register(new GetModelSummaryCommand());
     }
 }
