@@ -1220,6 +1220,74 @@
         },
         "required": ["element_ids", "count", "dx_mm", "dy_mm"]
       }
+    },
+    {
+      "name": "create_wall_sweep",
+      "description": "Añade un perfil de barrido (moldura, zócalo, cornisa) o reveal (ranura) al tipo de un muro mediante la estructura compuesta. Necesita que haya una familia de perfil cargada.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["moldura", "zócalo", "cornisa", "wall sweep", "reveal", "perfil muro", "decoración muro"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "wall_id":      { "type": "number", "description": "ID de un muro cuyo tipo se modificará." },
+          "sweep_kind":   { "type": "string", "description": "\"sweep\" (moldura) o \"reveal\" (ranura). Default: sweep." },
+          "profile_name": { "type": "string", "description": "Nombre parcial del perfil a usar (opcional)." },
+          "distance_mm":  { "type": "number", "description": "Distancia desde la base en mm (default 0)." },
+          "from_top":     { "type": "boolean","description": "Medir desde la parte superior del muro (default false)." },
+          "side":         { "type": "string", "description": "\"exterior\" o \"interior\" (default exterior)." }
+        },
+        "required": ["wall_id"]
+      }
+    },
+    {
+      "name": "join_elements",
+      "description": "Une o desune la geometría entre dos elementos (Join Geometry). Controla cómo se intersectan muros, suelos, columnas, vigas, etc. Permite intercambiar el orden de corte.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["join", "unir geometría", "join geometry", "intersección", "unjoin", "orden de corte"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_id_a": { "type": "number", "description": "ID del primer elemento." },
+          "element_id_b": { "type": "number", "description": "ID del segundo elemento." },
+          "action":       { "type": "string", "description": "\"join\" (une) o \"unjoin\" (desune). Default: join." },
+          "swap_order":   { "type": "boolean","description": "Intercambiar orden de corte (default false)." }
+        },
+        "required": ["element_id_a", "element_id_b"]
+      }
+    },
+    {
+      "name": "get_views",
+      "description": "Lista las vistas del proyecto con filtros avanzados por tipo, nombre parcial y si están colocadas en lámina. Devuelve view_id, tipo, escala, nivel y número de detalle.",
+      "category": "view",
+      "risk": "low",
+      "tags": ["listar vistas", "get views", "vistas por tipo", "plantas", "secciones", "alzados", "vistas en lámina"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_type":   { "type": "string",  "description": "FloorPlan, CeilingPlan, Elevation, Section, ThreeD, Detail, DraftingView, Schedule, Legend." },
+          "on_sheet":    { "type": "boolean", "description": "true=solo en lámina, false=solo sin lámina." },
+          "name_filter": { "type": "string",  "description": "Filtro parcial por nombre de vista." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "create_legend_view",
+      "description": "Crea una vista de leyenda duplicando una existente. Las leyendas pueden colocarse en múltiples láminas y se usan para mostrar símbolos, tipos de materiales, convenciones de dibujo.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["leyenda", "legend", "vista leyenda", "simbología", "convenciones dibujo"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name":             { "type": "string", "description": "Nombre de la nueva leyenda." },
+          "scale":            { "type": "number", "description": "Escala de la leyenda (default 50 → 1:50)." },
+          "source_legend_id": { "type": "number", "description": "ID de leyenda a duplicar (opcional, usa la primera disponible)." }
+        },
+        "required": ["name"]
+      }
     }
   ]
 }

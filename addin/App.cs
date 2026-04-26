@@ -327,5 +327,9 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new CreateSpotElevationCommand());
         registry.Register(new CreateOpeningCommand());
         registry.Register(new CreateLinearArrayCommand());
+        registry.Register(new CreateWallSweepCommand());
+        registry.Register(new JoinElementsCommand());
+        registry.Register(new GetViewsCommand());
+        registry.Register(new CreateLegendViewCommand());
     }
 }
