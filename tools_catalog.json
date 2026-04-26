@@ -1288,6 +1288,91 @@
         },
         "required": ["name"]
       }
+    },
+    {
+      "name": "create_curtain_wall",
+      "description": "Crea un muro cortina (Curtain Wall) de vidrio entre dos puntos. Requiere que exista un tipo de muro cortina en el proyecto.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["muro cortina", "curtain wall", "vidrio", "fachada vidriada", "cristal", "storefront", "glazing"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "x1_mm":          { "type": "number" },
+          "y1_mm":          { "type": "number" },
+          "x2_mm":          { "type": "number" },
+          "y2_mm":          { "type": "number" },
+          "height_mm":      { "type": "number", "description": "Altura del muro cortina en mm." },
+          "level_name":     { "type": "string", "description": "Nivel base (opcional)." },
+          "wall_type_name": { "type": "string", "description": "Nombre parcial del tipo de muro cortina (opcional)." },
+          "base_offset_mm": { "type": "number", "description": "Desfase desde la base en mm (default 0)." }
+        },
+        "required": ["x1_mm", "y1_mm", "x2_mm", "y2_mm", "height_mm"]
+      }
+    },
+    {
+      "name": "create_group",
+      "description": "Agrupa un conjunto de elementos en un Grupo de Revit reutilizable. Los grupos se pueden colocar varias veces con place_group.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["grupo", "group", "crear grupo", "agrupar elementos", "bloque reutilizable"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_ids": { "type": "array", "items": { "type": "number" }, "description": "IDs de los elementos a agrupar." },
+          "group_name":  { "type": "string", "description": "Nombre del nuevo grupo." }
+        },
+        "required": ["element_ids", "group_name"]
+      }
+    },
+    {
+      "name": "place_group",
+      "description": "Coloca una instancia de un grupo existente en el modelo en las coordenadas indicadas.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["colocar grupo", "place group", "instancia grupo", "insertar bloque", "repetir grupo"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "group_type_id": { "type": "number", "description": "ID del GroupType (de list_groups o create_group)." },
+          "x_mm":          { "type": "number", "description": "Posición X de inserción en mm." },
+          "y_mm":          { "type": "number", "description": "Posición Y de inserción en mm." },
+          "rotation_deg":  { "type": "number", "description": "Rotación en grados (default 0)." }
+        },
+        "required": ["group_type_id", "x_mm", "y_mm"]
+      }
+    },
+    {
+      "name": "list_groups",
+      "description": "Lista todos los GroupTypes del proyecto con nombre, ID y número de instancias colocadas.",
+      "category": "model",
+      "risk": "low",
+      "tags": ["listar grupos", "list groups", "grupos disponibles", "tipos de grupos"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "set_element_phase",
+      "description": "Asigna la fase de creación y/o demolición a un elemento. Útil para proyectos de reforma y análisis por fases.",
+      "category": "model",
+      "risk": "medium",
+      "tags": ["fase", "phase", "reforma", "demolición", "fase creación", "fase demolición", "fases proyecto"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_id":        { "type": "number", "description": "ID del elemento." },
+          "phase_created":     { "type": "string", "description": "Nombre de la fase de creación (opcional)." },
+          "phase_demolished":  { "type": "string", "description": "Nombre de la fase de demolición (opcional)." }
+        },
+        "required": ["element_id"]
+      }
+    },
+    {
+      "name": "list_phases",
+      "description": "Lista todas las fases del proyecto en orden de secuencia.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["fases", "phases", "listar fases", "secuencia fases"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
     }
   ]
 }

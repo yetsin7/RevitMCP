@@ -331,5 +331,11 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new JoinElementsCommand());
         registry.Register(new GetViewsCommand());
         registry.Register(new CreateLegendViewCommand());
+        registry.Register(new CreateCurtainWallCommand());
+        registry.Register(new CreateGroupCommand());
+        registry.Register(new PlaceGroupCommand());
+        registry.Register(new ListGroupsCommand());
+        registry.Register(new SetElementPhaseCommand());
+        registry.Register(new ListPhasesCommand());
     }
 }
