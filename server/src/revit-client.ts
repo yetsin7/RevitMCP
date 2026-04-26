@@ -6,7 +6,7 @@
 
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 8765;
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 120_000;
 
 /** Forma común de la respuesta del add-in. */
 interface AddinResponse {

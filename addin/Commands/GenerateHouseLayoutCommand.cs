@@ -29,8 +29,8 @@ public sealed class GenerateHouseLayoutCommand : IRevitCommand
         var ratio = 1.41;
         var depth = Math.Sqrt(targetAreaM2 / ratio);
         var width = depth * ratio;
-        var depthMm = Math.Round(depth * 1000, -1);
-        var widthMm = Math.Round(width * 1000, -1);
+        var depthMm = Math.Round(depth * 1000 / 10.0) * 10;
+        var widthMm = Math.Round(width * 1000 / 10.0) * 10;
 
         var rooms = BuildRooms(widthMm, depthMm, bedrooms, bathrooms);
 

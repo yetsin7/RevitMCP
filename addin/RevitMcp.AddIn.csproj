@@ -53,13 +53,26 @@
     </EmbeddedResource>
   </ItemGroup>
 
-  <!-- Despliegue automático al carpeta de add-ins de Revit después de cada build. -->
-  <Target Name="DeployAddin" AfterTargets="Build">
+  <!--
+    Despliegue automático al carpeta de add-ins después de cada build.
+    ContinueOnError="WarnAndContinue" hace que un DLL bloqueado por Revit
+    solo genere un warning (no un error), así el build siempre termina OK.
+    Para desplegar manualmente cuando Revit está abierto usa: deploy.bat
+  -->
+  <!-- Outputs vacío = el target siempre se evalúa, nunca lo omite MSBuild por caché -->
+  <Target Name="DeployAddin" AfterTargets="Build" Outputs="">
     <MakeDir Directories="$(RevitAddinsPath)" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(RevitAddinsPath)" />
-    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pdb" DestinationFolder="$(RevitAddinsPath)" Condition="Exists('$(TargetDir)$(AssemblyName).pdb')" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\RevitMcp.addin" DestinationFolder="$(RevitAddinsPath)" />
-    <Message Text="Revit add-in deployed to $(RevitAddinsPath)" Importance="high" />
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="$(RevitAddinsPath)"
+          ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pdb"
+          DestinationFolder="$(RevitAddinsPath)"
+          Condition="Exists('$(TargetDir)$(AssemblyName).pdb')"
+          ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\RevitMcp.addin"
+          DestinationFolder="$(RevitAddinsPath)"
+          ContinueOnError="WarnAndContinue" />
+    <Message Text="✓ Revit add-in deployed to $(RevitAddinsPath)" Importance="high" />
   </Target>
 
 </Project>

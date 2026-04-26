@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Events;
 using RevitMcp.AddIn.Chat;
 using RevitMcp.AddIn.Commands;
 using RevitMcp.AddIn.Dispatching;
@@ -40,6 +41,14 @@ public sealed class RevitMcpApplication : IExternalApplication
 
             _httpServer = new HttpServer(DefaultPort, _dispatcher);
             _httpServer.Start();
+
+            // Auto-acepta diálogos modales de Revit solo durante comandos MCP
+            application.DialogBoxShowing += OnDialogBoxShowing;
+
+            // Activa vistas diferidas: UIDocument.ActiveView no puede asignarse
+            // desde IExternalEventHandler.Execute() en Revit 2027; se encola el
+            // ElementId y se aplica aquí, en el siguiente ciclo Idling.
+            application.Idling += OnIdling;
 
             RegisterMauCodeChat(application, _dispatcher);
             CreateRibbonUi(application);
@@ -161,10 +170,56 @@ public sealed class RevitMcpApplication : IExternalApplication
     /// </summary>
     public Result OnShutdown(UIControlledApplication application)
     {
+        application.DialogBoxShowing -= OnDialogBoxShowing;
+        application.Idling -= OnIdling;
         _httpServer?.Stop();
         _httpServer = null;
         _dispatcher = null;
         return Result.Succeeded;
+    }
+
+    /// <summary>
+    /// Auto-acepta diálogos modales de Revit mientras se ejecuta un comando
+    /// MCP. Responde "Sí" a TaskDialogs y "OK" a MessageBoxes para que la IA
+    /// pueda operar sin intervención manual del usuario.
+    /// Solo actúa si <see cref="CommandDispatcher.IsExecutingCommand"/> está activo.
+    /// </summary>
+    private static void OnDialogBoxShowing(object? sender, DialogBoxShowingEventArgs e)
+    {
+        if (!CommandDispatcher.IsExecutingCommand) return;
+
+        if (e is TaskDialogShowingEventArgs)
+            e.OverrideResult((int)TaskDialogResult.Yes);
+        else
+            e.OverrideResult(1); // IDOK para MessageBox
+    }
+
+    /// <summary>
+    /// Activa la vista encolada por <see cref="Commands.ActivateViewCommand"/> en el
+    /// siguiente ciclo Idling. Necesario en Revit 2027 porque asignar
+    /// <c>UIDocument.ActiveView</c> directamente desde
+    /// <c>IExternalEventHandler.Execute()</c> lanza una excepción de estado inválido.
+    /// El campo <see cref="Commands.PendingViewActivation.ViewId"/> se borra
+    /// inmediatamente después de aplicar la activación para que la operación
+    /// ocurra exactamente una vez.
+    /// </summary>
+    private static void OnIdling(object? sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
+    {
+        var pendingId = Commands.PendingViewActivation.ViewId;
+        if (pendingId is null) return;
+
+        // Limpiar antes de activar para evitar reintentos en caso de excepción
+        Commands.PendingViewActivation.ViewId = null;
+
+        if (sender is not UIApplication uiApp) return;
+
+        var uidoc = uiApp.ActiveUIDocument;
+        if (uidoc is null) return;
+
+        var view = uidoc.Document.GetElement(pendingId) as Autodesk.Revit.DB.View;
+        if (view is null) return;
+
+        uidoc.ActiveView = view;
     }
 
     /// <summary>
@@ -230,5 +285,34 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new Configure3DViewCommand());
         registry.Register(new CreateCameraViewCommand());
         registry.Register(new ConfigureViewGraphicsCommand());
+        registry.Register(new ImportFamiliesFromProjectCommand());
+        registry.Register(new ActivateViewCommand());
+        registry.Register(new ListSystemTypesCommand());
+        registry.Register(new ChangeElementTypeCommand());
+        registry.Register(new PlaceRoomTagsCommand());
+        registry.Register(new SetViewScaleCommand());
+        registry.Register(new DuplicateAndModifyWallTypeCommand());
+        registry.Register(new BatchChangeTypeCommand());
+        registry.Register(new RenameViewCommand());
+        registry.Register(new CreateGridCommand());
+        registry.Register(new AutoInteriorDimensionsCommand());
+        registry.Register(new CreateScheduleCommand());
+        registry.Register(new CreateMaterialTakeoffCommand());
+        registry.Register(new GetScheduleDataCommand());
+        registry.Register(new SetTitleBlockParametersCommand());
+        registry.Register(new SetViewCropRegionCommand());
+        registry.Register(new MoveViewportCommand());
+        registry.Register(new CreateDetailLineCommand());
+        registry.Register(new CreateFilledRegionCommand());
+        registry.Register(new CreateColumnCommand());
+        registry.Register(new CreateStairCommand());
+        registry.Register(new GetTitleBlockParametersCommand());
+        registry.Register(new SetProjectInfoCommand());
+        registry.Register(new GetSheetContentsCommand());
+        registry.Register(new CreateBeamCommand());
+        registry.Register(new CreateRailingCommand());
+        registry.Register(new ApplyViewTemplateCommand());
+        registry.Register(new DuplicateViewCommand());
+        registry.Register(new CreateTopographyCommand());
     }
 }

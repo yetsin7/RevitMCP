@@ -27,13 +27,21 @@ public sealed class ListViewsCommand : IRevitCommand
             .Where(v => !v.IsTemplate)
             .Where(v => string.IsNullOrEmpty(typeFilter)
                 || string.Equals(v.ViewType.ToString(), typeFilter, StringComparison.OrdinalIgnoreCase))
-            .Select(v => new
+            .Select(v =>
             {
-                id = v.Id.Value,
-                name = v.Name,
-                view_type = v.ViewType.ToString(),
-                scale = v.Scale,
-                detail_level = v.DetailLevel.ToString()
+                // Scale y DetailLevel lanzan en vistas que no los soportan (schedules, sheets)
+                int? scale = null;
+                string? detailLevel = null;
+                try { scale = v.Scale; } catch { /* sin escala */ }
+                try { detailLevel = v.DetailLevel.ToString(); } catch { /* sin detalle */ }
+                return new
+                {
+                    id = v.Id.Value,
+                    name = v.Name,
+                    view_type = v.ViewType.ToString(),
+                    scale,
+                    detail_level = detailLevel
+                };
             })
             .OrderBy(v => v.view_type)
             .ThenBy(v => v.name)

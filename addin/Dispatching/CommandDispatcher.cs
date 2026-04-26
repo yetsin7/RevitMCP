@@ -15,6 +15,13 @@ namespace RevitMcp.AddIn.Dispatching;
 /// </summary>
 public sealed class CommandDispatcher : IExternalEventHandler
 {
+    /// <summary>
+    /// Activo mientras se ejecuta un comando MCP. El manejador de diálogos
+    /// en App.cs lo usa para auto-aceptar cuadros de diálogo solo durante
+    /// la ejecución de comandos de la IA, no en uso manual de Revit.
+    /// </summary>
+    internal static bool IsExecutingCommand = false;
+
     private readonly CommandRegistry _registry;
     private readonly ConcurrentQueue<PendingRequest> _queue = new();
     private ExternalEvent? _externalEvent;
@@ -54,12 +61,14 @@ public sealed class CommandDispatcher : IExternalEventHandler
     /// <summary>
     /// Invocado por Revit en el hilo principal. Drena toda la cola en cada
     /// disparo del evento para no perder solicitudes que lleguen mientras
-    /// se procesa otra.
+    /// se procesa otra. Activa <see cref="IsExecutingCommand"/> para que
+    /// los diálogos modales de Revit se acepten automáticamente.
     /// </summary>
     public void Execute(UIApplication app)
     {
         while (_queue.TryDequeue(out var request))
         {
+            IsExecutingCommand = true;
             try
             {
                 var command = _registry.Resolve(request.CommandName)
@@ -71,6 +80,10 @@ public sealed class CommandDispatcher : IExternalEventHandler
             catch (Exception ex)
             {
                 request.Completion.TrySetException(ex);
+            }
+            finally
+            {
+                IsExecutingCommand = false;
             }
         }
     }

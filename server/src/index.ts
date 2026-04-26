@@ -77,13 +77,6 @@ server.tool(
     args: z.record(z.unknown()).describe("Argumentos para la tool, según su input_schema."),
   },
   async ({ name, args }) => {
-    const catalog = getCatalog();
-    if (!catalog.getByName(name)) {
-      return asTextContent({
-        ok: false,
-        error: `Tool '${name}' not in catalog. Use search_tools first.`,
-      });
-    }
     // Tools que viven en el servidor (no en el add-in): launch_revit.
     if (name === "launch_revit") {
       const launched = launchRevit((args as { version?: string }).version);

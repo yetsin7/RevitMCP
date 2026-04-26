@@ -31,6 +31,20 @@ public sealed class PlaceViewOnSheetCommand : IRevitCommand
             throw new InvalidOperationException($"Element {sheetId.Value} is not a ViewSheet.");
         }
 
+        // Las tablas de planificación (ViewSchedule) se colocan con ScheduleSheetInstance,
+        // no con Viewport. Detectamos el tipo y usamos la API correcta.
+        if (doc.GetElement(viewId) is ViewSchedule schedule)
+        {
+            ScheduleSheetInstance ssi;
+            using (var tx = new Transaction(doc, "MCP — Place Schedule on Sheet"))
+            {
+                tx.Start();
+                ssi = ScheduleSheetInstance.Create(doc, sheetId, viewId, new XYZ(x, y, 0));
+                tx.Commit();
+            }
+            return new { status = "placed", viewport_id = ssi.Id.Value, sheet_id = sheetId.Value, view_id = viewId.Value, type = "schedule" };
+        }
+
         if (!Viewport.CanAddViewToSheet(doc, sheetId, viewId))
         {
             throw new InvalidOperationException($"View {viewId.Value} cannot be added to sheet {sheetId.Value} (already placed or incompatible type).");
@@ -44,6 +58,6 @@ public sealed class PlaceViewOnSheetCommand : IRevitCommand
             tx.Commit();
         }
 
-        return new { status = "placed", viewport_id = viewport.Id.Value, sheet_id = sheetId.Value, view_id = viewId.Value };
+        return new { status = "placed", viewport_id = viewport.Id.Value, sheet_id = sheetId.Value, view_id = viewId.Value, type = "view" };
     }
 }

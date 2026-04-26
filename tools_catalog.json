@@ -511,6 +511,500 @@
         },
         "required": []
       }
+    },
+    {
+      "name": "import_families_from_project",
+      "description": "Importa familias de puertas y/o ventanas (u otras categorías) desde un archivo .rvt existente al proyecto activo. Útil cuando no hay archivos .rfa locales disponibles.",
+      "category": "family",
+      "risk": "medium",
+      "tags": ["import", "familia", "family", "puerta", "door", "ventana", "window", "cargar", "load", "transfer"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "source_path": { "type": "string", "description": "Ruta completa al archivo .rvt fuente" },
+          "categories": { "type": "array", "items": { "type": "string" }, "description": "Categorías a importar: Doors, Windows, etc. Default: [Doors, Windows]" }
+        },
+        "required": ["source_path"]
+      }
+    },
+    {
+      "name": "activate_view",
+      "description": "Activa (abre en pantalla) una vista del proyecto por nombre o por ID. Úsalo antes de crear cotas, anotaciones o cualquier operación que dependa de la vista activa.",
+      "category": "view",
+      "risk": "low",
+      "tags": ["vista", "view", "activar", "activate", "abrir", "open", "planta", "floor plan", "sección", "section", "3d"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_name": { "type": "string", "description": "Nombre exacto o parcial de la vista" },
+          "view_id":   { "type": "number",  "description": "ID del elemento vista (tiene precedencia sobre view_name)" }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "list_system_types",
+      "description": "Lista los tipos de sistema disponibles en el proyecto: muros (WallType), suelos (FloorType), techos (CeilingType) y cubiertas (RoofType). Úsalo antes de change_element_type o duplicate_wall_type para conocer los IDs disponibles.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["tipos", "types", "wall type", "floor type", "ceiling type", "roof type", "sistema", "system"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "category": { "type": "string", "description": "Filtro: 'walls', 'floors', 'ceilings' o 'roofs'. Omitir devuelve todos." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "change_element_type",
+      "description": "Cambia el tipo de sistema de un elemento (muro, suelo, techo, cubierta) por otro tipo del mismo host. Usa list_system_types para obtener IDs de tipo válidos.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["cambiar tipo", "change type", "wall type", "roof type", "floor type", "tipo de muro"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_id":  { "type": "number", "description": "ID del elemento a cambiar." },
+          "new_type_id": { "type": "number", "description": "ID del nuevo tipo (WallType, FloorType, etc.)." }
+        },
+        "required": ["element_id", "new_type_id"]
+      }
+    },
+    {
+      "name": "place_room_tags",
+      "description": "Coloca etiquetas de habitación en todos los espacios visibles de una vista de planta. Produce planos profesionales con nombre y número de cada habitación.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["etiqueta habitación", "room tag", "tag rooms", "anotación habitación", "nombre habitación"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":  { "type": "number", "description": "ID de la vista de planta. Omitir usa la vista activa." },
+          "room_ids": { "type": "array", "items": { "type": "number" }, "description": "IDs de habitaciones específicas. Omitir etiqueta todas." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "set_view_scale",
+      "description": "Cambia la escala y/o nivel de detalle de una vista. scale es el denominador (50 → 1:50, 100 → 1:100).",
+      "category": "view",
+      "risk": "low",
+      "tags": ["escala", "scale", "detalle", "detail level", "view scale", "1:50", "1:100"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":      { "type": "number", "description": "ID de la vista. Omitir usa la activa." },
+          "scale":        { "type": "integer", "description": "Denominador de escala (ej: 50 para 1:50)." },
+          "detail_level": { "type": "string", "description": "'Coarse', 'Medium' o 'Fine'." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "auto_interior_dimensions",
+      "description": "Crea cotas interiores (luz de habitación) en la vista activa. Para cada habitación detectada genera una cota horizontal y una vertical que miden la luz interior entre muros. Complementa auto_dimension_walls que solo hace las exteriores.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["cotas interiores", "interior dimensions", "luz habitación", "dimensión interior", "acotado automático"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "level_name": { "type": "string", "description": "Filtrar habitaciones por nivel (opcional)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "batch_change_type",
+      "description": "Cambia el tipo de múltiples elementos al mismo tipo nuevo en una sola transacción. Más eficiente que change_element_type en bucle cuando todos los elementos van al mismo tipo.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["cambiar tipo", "batch", "múltiples", "wall type", "floor type", "tipo masivo"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_ids": { "type": "array", "items": { "type": "number" }, "description": "IDs de los elementos a cambiar." },
+          "new_type_id": { "type": "number", "description": "ID del nuevo tipo (WallType, FloorType, etc.)." }
+        },
+        "required": ["element_ids", "new_type_id"]
+      }
+    },
+    {
+      "name": "rename_view",
+      "description": "Renombra una vista o lámina. Para láminas también puede cambiar el número.",
+      "category": "view",
+      "risk": "low",
+      "tags": ["renombrar vista", "rename view", "nombre vista", "cambiar nombre"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":    { "type": "number", "description": "ID de la vista o lámina." },
+          "new_name":   { "type": "string", "description": "Nuevo nombre." },
+          "new_number": { "type": "string", "description": "Nuevo número (solo láminas)." }
+        },
+        "required": ["view_id"]
+      }
+    },
+    {
+      "name": "create_grid",
+      "description": "Crea una cuadrícula de ejes arquitectónicos (A, B, C... verticales; 1, 2, 3... horizontales). Esencial para dibujos profesionales de arquitectura.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["grid", "cuadrícula", "ejes", "grilla", "eje estructural", "retícula"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "x_positions_mm":   { "type": "array", "items": { "type": "number" }, "description": "Posiciones X de ejes verticales." },
+          "y_positions_mm":   { "type": "array", "items": { "type": "number" }, "description": "Posiciones Y de ejes horizontales." },
+          "margin_mm":        { "type": "number", "description": "Extensión del eje más allá del borde (default 1500)." },
+          "vertical_labels":  { "type": "array", "items": { "type": "string" }, "description": "Etiquetas personalizadas para ejes verticales." },
+          "horizontal_labels":{ "type": "array", "items": { "type": "string" }, "description": "Etiquetas personalizadas para ejes horizontales." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "duplicate_wall_type",
+      "description": "Duplica un WallType existente con un nuevo nombre y opcionalmente modifica el grosor y material de su capa estructural. Permite crear tipos de muro exterior e interior diferenciados.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["tipo de muro", "wall type", "duplicar", "duplicate", "grosor muro", "material muro", "muro exterior", "muro interior"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "source_type_id": { "type": "number", "description": "ID del WallType fuente (list_system_types)." },
+          "new_name":       { "type": "string", "description": "Nombre para el nuevo tipo." },
+          "thickness_mm":   { "type": "number", "description": "Grosor total en mm (sólo capa Structure)." },
+          "material_id":    { "type": "number", "description": "ID de material para la capa Structure (list_materials)." }
+        },
+        "required": ["source_type_id", "new_name"]
+      }
+    },
+    {
+      "name": "create_schedule",
+      "description": "Crea una tabla de planificación (ViewSchedule) para la categoría indicada. Permite elegir campos a mostrar. Útil para tablas de puertas, ventanas, habitaciones, muros, etc.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["tabla planificación", "schedule", "cuantificación", "list elements", "door schedule", "window schedule", "room schedule"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "category_name":  { "type": "string", "description": "Categoría Revit: Walls, Doors, Windows, Floors, Roofs, Ceilings, Rooms, Columns, Stairs, Furniture." },
+          "schedule_name":  { "type": "string", "description": "Nombre de la tabla (opcional)." },
+          "fields":         { "type": "array", "items": { "type": "string" }, "description": "Nombres de parámetros a incluir como columnas (opcional; si se omite usa campos por defecto)." },
+          "show_headers":   { "type": "boolean", "description": "Muestra encabezados de columna (default true)." }
+        },
+        "required": ["category_name"]
+      }
+    },
+    {
+      "name": "create_material_takeoff",
+      "description": "Crea una tabla de materiales (Material Takeoff) con nombre, área y volumen de cada material usado en la categoría indicada. Ideal para presupuestos de materiales de construcción.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["materiales", "material takeoff", "presupuesto", "cuantificación materiales", "volumen material", "área material"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "category_name":  { "type": "string", "description": "Categoría: Walls, Floors, Roofs, Ceilings, Columns, Stairs." },
+          "schedule_name":  { "type": "string", "description": "Nombre de la tabla (opcional)." }
+        },
+        "required": ["category_name"]
+      }
+    },
+    {
+      "name": "get_schedule_data",
+      "description": "Lee los datos de una tabla de planificación existente y los devuelve como JSON (cabeceras + filas). Permite extraer cantidades, áreas y listas para presupuesto externo.",
+      "category": "annotation",
+      "risk": "low",
+      "tags": ["leer tabla", "schedule data", "exportar tabla", "obtener datos tabla", "presupuesto json"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "schedule_id": { "type": "number", "description": "ElementId de la ViewSchedule." },
+          "max_rows":    { "type": "number", "description": "Máximo de filas a devolver (default 500)." }
+        },
+        "required": ["schedule_id"]
+      }
+    },
+    {
+      "name": "set_title_block_parameters",
+      "description": "Rellena los parámetros del cajetín de una lámina: nombre del proyecto, empresa, autor, fecha, número de lámina, etc. Puede aplicarse a una lámina específica o a todas con all_sheets.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["cajetín", "title block", "datos proyecto", "empresa", "autor", "fecha lámina", "número proyecto"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sheet_id":   { "type": "number", "description": "ID de lámina específica (opcional si all_sheets=true)." },
+          "all_sheets": { "type": "boolean", "description": "Aplicar a todas las láminas del proyecto." },
+          "params":     { "type": "object", "description": "Mapa nombre_parámetro: valor. Ej: {\"Nombre del proyecto\": \"Casa MCP\", \"Autor\": \"Yetsin\"}." }
+        },
+        "required": ["params"]
+      }
+    },
+    {
+      "name": "set_view_crop_region",
+      "description": "Activa/desactiva el recorte de una vista y opcionalmente define el rectángulo de recorte exacto en mm. Útil para preparar vistas para impresión.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["crop region", "recorte vista", "encuadre", "activar crop", "región de recorte"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":      { "type": "number", "description": "ID de la vista." },
+          "crop_active":  { "type": "boolean", "description": "Activar (true) o desactivar (false) el recorte." },
+          "crop_visible": { "type": "boolean", "description": "Mostrar o esconder el contorno de recorte." },
+          "min_x_mm":     { "type": "number" },
+          "min_y_mm":     { "type": "number" },
+          "max_x_mm":     { "type": "number" },
+          "max_y_mm":     { "type": "number" }
+        },
+        "required": ["view_id"]
+      }
+    },
+    {
+      "name": "move_viewport",
+      "description": "Mueve un viewport o tabla de planificación a una posición exacta en la lámina (coordenadas en mm desde el origen de la lámina).",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["mover viewport", "reposicionar vista", "posición lámina", "ajustar viewport"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "viewport_id": { "type": "number", "description": "ID del Viewport o ScheduleSheetInstance." },
+          "x_mm":        { "type": "number", "description": "Posición X en la lámina (mm)." },
+          "y_mm":        { "type": "number", "description": "Posición Y en la lámina (mm)." }
+        },
+        "required": ["viewport_id", "x_mm", "y_mm"]
+      }
+    },
+    {
+      "name": "create_detail_line",
+      "description": "Dibuja líneas de detalle 2D en una vista. Soporta segmentos individuales [{x1,y1,x2,y2}] y polilíneas continuas [{x,y},...]. Útil para notas gráficas, anotaciones y detalles de construcción.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["línea detalle", "detail line", "dibujar línea", "anotación 2D", "polilínea"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":        { "type": "number", "description": "Vista destino (opcional, usa la activa si se omite)." },
+          "lines":          { "type": "array", "items": { "type": "object" }, "description": "Array de segmentos [{x1,y1,x2,y2}] en mm." },
+          "polyline":       { "type": "array", "items": { "type": "object" }, "description": "Polilínea [{x,y},...] en mm." },
+          "line_style_name":{ "type": "string", "description": "Nombre del estilo de línea (opcional)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "create_filled_region",
+      "description": "Crea una región rellena (tramado/sombreado) en la vista. El contorno se define como un polígono de puntos en mm. Útil para indicar materiales, zonas especiales y notas gráficas.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["región rellena", "filled region", "tramado", "sombreado", "hatch", "relleno"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":     { "type": "number", "description": "Vista destino (opcional)." },
+          "boundary":    { "type": "array", "items": { "type": "object" }, "description": "Vértices del polígono [{x,y},...] en mm." },
+          "region_type": { "type": "string", "description": "Nombre del tipo de región rellena (opcional)." }
+        },
+        "required": ["boundary"]
+      }
+    },
+    {
+      "name": "create_column",
+      "description": "Coloca columnas estructurales o arquitectónicas en las posiciones indicadas. Busca el tipo de familia especificado o usa el primero disponible.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["columna", "column", "pilar", "estructural", "architectural column", "colocar columna"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "points":        { "type": "array", "items": { "type": "object" }, "description": "Posiciones [{x,y}] en mm." },
+          "family_type":   { "type": "string", "description": "Nombre del tipo de familia (opcional)." },
+          "base_level_id": { "type": "number", "description": "ID del nivel base (opcional)." },
+          "top_level_id":  { "type": "number", "description": "ID del nivel superior (opcional)." },
+          "height_mm":     { "type": "number", "description": "Altura en mm si no se usa top_level." },
+          "structural":    { "type": "boolean", "description": "true para columna estructural, false para arquitectónica." }
+        },
+        "required": ["points"]
+      }
+    },
+    {
+      "name": "create_stair",
+      "description": "Crea una escalera recta entre dos niveles. Calcula automáticamente el número de peldaños según la altura (contrahuella ≤ 17 cm). Requiere base_level_id y top_level_id.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["escalera", "stair", "stairs", "peldaños", "escalón", "crear escalera"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "base_level_id": { "type": "number", "description": "ID del nivel base." },
+          "top_level_id":  { "type": "number", "description": "ID del nivel superior." },
+          "start_x_mm":    { "type": "number", "description": "Posición X de inicio (mm)." },
+          "start_y_mm":    { "type": "number", "description": "Posición Y de inicio (mm)." },
+          "direction":     { "type": "string", "description": "\"north\",\"south\",\"east\",\"west\" o ángulo en grados." },
+          "width_mm":      { "type": "number", "description": "Ancho del tramo en mm (default 1000)." },
+          "stair_type":    { "type": "string", "description": "Nombre del tipo de escalera (opcional)." }
+        },
+        "required": ["base_level_id", "top_level_id", "start_x_mm", "start_y_mm"]
+      }
+    },
+    {
+      "name": "export_pdf",
+      "description": "Exporta láminas a PDF. Soporta tamaños A0, A1, A2, A3, A4. Si no se especifican view_ids exporta TODAS las láminas. Puede generar un PDF por lámina o un PDF combinado.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["exportar PDF", "export PDF", "imprimir", "A0", "A1", "A2", "A3", "A4", "planos PDF"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "folder":        { "type": "string", "description": "Carpeta de salida (opcional)." },
+          "file_name":     { "type": "string", "description": "Nombre base del archivo (default: RevitExport)." },
+          "view_ids":      { "type": "array", "items": { "type": "number" }, "description": "IDs de láminas a exportar (opcional, todas si se omite)." },
+          "paper_size":    { "type": "string", "description": "\"A0\",\"A1\",\"A2\",\"A3\",\"A4\",\"Letter\",\"Default\"." },
+          "dpi":           { "type": "number", "description": "Calidad: 300 o 600 (default 300)." },
+          "combine_files": { "type": "boolean", "description": "Generar un solo PDF combinado (default false)." },
+          "color_depth":   { "type": "string", "description": "\"color\",\"grayscale\",\"black_and_white\"." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_title_block_parameters",
+      "description": "Lista todos los parámetros disponibles en el cajetín de una lámina con sus nombres exactos, tipo y valor actual. Úsalo ANTES de set_title_block_parameters para conocer los nombres correctos.",
+      "category": "annotation",
+      "risk": "low",
+      "tags": ["cajetín parámetros", "title block params", "listar parámetros lámina", "nombres parámetros"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sheet_id": { "type": "number", "description": "ID de la lámina (opcional, usa la primera si se omite)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "set_project_info",
+      "description": "Establece la información del proyecto (ProjectInformation): nombre, número, dirección, cliente, estado, fecha de emisión, autor, organización. Estos datos alimentan automáticamente los cajetines que los referencian.",
+      "category": "project",
+      "risk": "medium",
+      "tags": ["información proyecto", "project info", "nombre proyecto", "número proyecto", "autor", "cliente", "fecha emisión", "organización"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name":                     { "type": "string", "description": "Nombre del proyecto." },
+          "number":                   { "type": "string", "description": "Número de proyecto." },
+          "address":                  { "type": "string", "description": "Dirección del proyecto." },
+          "client_name":              { "type": "string", "description": "Nombre del cliente." },
+          "project_status":           { "type": "string", "description": "Estado del proyecto." },
+          "issue_date":               { "type": "string", "description": "Fecha de emisión." },
+          "author":                   { "type": "string", "description": "Autor principal." },
+          "organization_name":        { "type": "string", "description": "Nombre de la organización/empresa." },
+          "organization_description": { "type": "string", "description": "Descripción de la organización." },
+          "building_name":            { "type": "string", "description": "Nombre del edificio." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "get_sheet_contents",
+      "description": "Devuelve el contenido completo de una lámina: viewports con sus IDs, posiciones y vistas referenciadas; tablas de planificación colocadas; cajetín. Útil para saber los viewport_ids antes de usar move_viewport.",
+      "category": "view",
+      "risk": "low",
+      "tags": ["contenido lámina", "viewports en lámina", "sheet contents", "lista viewports", "tablas en lámina"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sheet_id": { "type": "number", "description": "ID de la lámina." }
+        },
+        "required": ["sheet_id"]
+      }
+    },
+    {
+      "name": "create_beam",
+      "description": "Crea vigas estructurales entre pares de puntos. Útil para estructuras de marcos, forjados y cubiertas. Los pares se dan como [{x1,y1,x2,y2}] en mm.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["viga", "beam", "estructura", "forjado", "marcos estructurales", "viga concreta", "viga metálica"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "beams":       { "type": "array", "items": { "type": "object" }, "description": "Array de segmentos [{x1,y1,x2,y2}] en mm." },
+          "family_type": { "type": "string", "description": "Nombre del tipo de viga (opcional)." },
+          "level_id":    { "type": "number", "description": "ID del nivel de referencia (opcional)." },
+          "z_offset_mm": { "type": "number", "description": "Desplazamiento Z sobre el nivel en mm (default 0)." }
+        },
+        "required": ["beams"]
+      }
+    },
+    {
+      "name": "create_railing",
+      "description": "Crea una barandilla siguiendo un recorrido de puntos. Útil para escaleras, balcones y terrazas. El recorrido se define como una polilínea [{x,y}] en mm.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["barandilla", "railing", "balcón", "escalera barandilla", "parapeto", "baranda"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path":          { "type": "array", "items": { "type": "object" }, "description": "Puntos del recorrido [{x,y}] en mm." },
+          "level_id":      { "type": "number", "description": "ID del nivel base (opcional)." },
+          "railing_type":  { "type": "string", "description": "Nombre del tipo de barandilla (opcional)." },
+          "host_stair_id": { "type": "number", "description": "ID de la escalera anfitriona (opcional)." }
+        },
+        "required": ["path"]
+      }
+    },
+    {
+      "name": "apply_view_template",
+      "description": "Aplica una plantilla de vista a una o varias vistas para obtener gráficos consistentes. Con list_only=true muestra todas las plantillas disponibles sin modificar nada.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["plantilla vista", "view template", "aplicar plantilla", "aspecto vista", "listar plantillas"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_ids":        { "type": "array", "items": { "type": "number" }, "description": "IDs de vistas destino (opcional, todas si se omite)." },
+          "template_name":   { "type": "string", "description": "Nombre exacto de la plantilla." },
+          "template_id":     { "type": "number", "description": "ID directo de la plantilla (alternativa al nombre)." },
+          "list_only":       { "type": "boolean", "description": "Solo listar plantillas disponibles (default false)." },
+          "remove_template": { "type": "boolean", "description": "Eliminar plantilla de las vistas (default false)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "duplicate_view",
+      "description": "Duplica una vista existente. Modo WithDetailing copia también las anotaciones, Simple copia solo la vista, AsDependent crea una vista dependiente.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["duplicar vista", "duplicate view", "copiar vista", "vista dependiente"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":  { "type": "number", "description": "ID de la vista a duplicar." },
+          "new_name": { "type": "string", "description": "Nombre de la copia (opcional)." },
+          "mode":     { "type": "string", "description": "\"Simple\",\"WithDetailing\" (default),\"AsDependent\"." }
+        },
+        "required": ["view_id"]
+      }
+    },
+    {
+      "name": "create_topography",
+      "description": "Crea una superficie topográfica del terreno a partir de puntos de elevación {x,y,z} en mm. Útil para planos de sitio y ubicación.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["topografía", "topography", "terreno", "sitio", "elevación terreno", "toposurface"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "points": { "type": "array", "items": { "type": "object" }, "description": "Puntos [{x,y,z}] en mm. z es la elevación." }
+        },
+        "required": ["points"]
+      }
     }
   ]
 }
