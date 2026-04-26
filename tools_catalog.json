@@ -1005,6 +1005,82 @@
         },
         "required": ["points"]
       }
+    },
+    {
+      "name": "set_element_graphic_override",
+      "description": "Sobreescribe el color, relleno y transparencia de elementos específicos en una vista. Muy útil para resaltar elementos o crear planos de colores por tipo. Con reset=true elimina las sobreescrituras.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["sobreescribir gráficos", "override graphics", "color elemento", "transparencia", "resaltar elemento"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":       { "type": "number", "description": "ID de la vista." },
+          "element_ids":   { "type": "array", "items": { "type": "number" }, "description": "IDs de los elementos a modificar." },
+          "line_color":    { "type": "object", "description": "{r,g,b} color de líneas (0-255)." },
+          "surface_color": { "type": "object", "description": "{r,g,b} color de superficie (0-255)." },
+          "transparency":  { "type": "number", "description": "Transparencia 0-100 (0=opaco, 100=invisible)." },
+          "reset":         { "type": "boolean", "description": "Eliminar sobreescrituras y restaurar apariencia por defecto." }
+        },
+        "required": ["view_id", "element_ids"]
+      }
+    },
+    {
+      "name": "create_callout",
+      "description": "Crea una vista de detalle/ampliación (callout) dentro de una vista existente. Define la zona con un rectángulo en mm y Revit crea la vista de detalle automáticamente con el globo de referencia en la vista padre.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["callout", "detalle", "ampliación", "vista de detalle", "globo referencia", "enlargement"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "parent_view_id": { "type": "number", "description": "ID de la vista padre." },
+          "min_x_mm":       { "type": "number" },
+          "min_y_mm":       { "type": "number" },
+          "max_x_mm":       { "type": "number" },
+          "max_y_mm":       { "type": "number" },
+          "view_name":      { "type": "string", "description": "Nombre de la nueva vista (opcional)." },
+          "view_scale":     { "type": "number", "description": "Escala de la vista de detalle (default 25 → 1:25)." }
+        },
+        "required": ["parent_view_id", "min_x_mm", "min_y_mm", "max_x_mm", "max_y_mm"]
+      }
+    },
+    {
+      "name": "tag_all_in_view",
+      "description": "Etiqueta automáticamente todos los elementos de una categoría en la vista que aún no tienen etiqueta. Encuentra el tipo de etiqueta disponible para la categoría indicada.",
+      "category": "annotation",
+      "risk": "medium",
+      "tags": ["etiquetar todo", "tag all", "anotación automática", "etiquetas puertas", "etiquetas ventanas", "etiquetas habitaciones"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":       { "type": "number", "description": "ID de la vista (opcional, usa la activa)." },
+          "category_name": { "type": "string", "description": "\"Doors\",\"Windows\",\"Rooms\",\"Walls\",\"Floors\",\"Columns\",\"Furniture\"." },
+          "leader":        { "type": "boolean", "description": "Incluir línea de referencia (default false)." }
+        },
+        "required": ["category_name"]
+      }
+    },
+    {
+      "name": "create_view_filter",
+      "description": "Crea un filtro de vista que colorea elementos según el valor de un parámetro. Útil para planos de colores por tipo de muro, fase, material, etc.",
+      "category": "view",
+      "risk": "medium",
+      "tags": ["filtro vista", "view filter", "colorear por tipo", "filtro parámetro", "colores muro", "leyenda colores"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view_id":       { "type": "number", "description": "ID de la vista donde aplicar el filtro." },
+          "filter_name":   { "type": "string", "description": "Nombre del filtro (único en el proyecto)." },
+          "category_name": { "type": "string", "description": "Categoría: Walls, Floors, Doors, etc." },
+          "param_name":    { "type": "string", "description": "Nombre del parámetro a filtrar (ej: 'Familia y tipo')." },
+          "param_value":   { "type": "string", "description": "Valor exacto del parámetro." },
+          "surface_color": { "type": "object", "description": "{r,g,b} color de relleno para los elementos que coincidan." },
+          "line_color":    { "type": "object", "description": "{r,g,b} color de líneas (opcional)." },
+          "transparency":  { "type": "number", "description": "Transparencia 0-100 (default 0)." }
+        },
+        "required": ["view_id", "filter_name", "category_name", "param_name", "param_value"]
+      }
     }
   ]
 }

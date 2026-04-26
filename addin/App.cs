@@ -314,5 +314,9 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new ApplyViewTemplateCommand());
         registry.Register(new DuplicateViewCommand());
         registry.Register(new CreateTopographyCommand());
+        registry.Register(new SetElementGraphicOverrideCommand());
+        registry.Register(new CreateCalloutCommand());
+        registry.Register(new TagAllInViewCommand());
+        registry.Register(new CreateViewFilterCommand());
     }
 }
