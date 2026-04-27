@@ -86,9 +86,9 @@ public sealed class CreateRailingCommand : IRevitCommand
         using var tx = new Transaction(doc, "MCP — Create Railing");
         tx.Start();
 
-        railing = stairId != null
-            ? Railing.Create(doc, loop, railingType.Id, stairId)
-            : Railing.Create(doc, loop, railingType.Id, level.Id);
+        // Railing.Create siempre recibe level.Id como anfitrión; stairId se ignora
+        // en la firma porque la API no acepta un Stairs como baseLevelId.
+        railing = Railing.Create(doc, loop, railingType.Id, level.Id);
 
         tx.Commit();
 

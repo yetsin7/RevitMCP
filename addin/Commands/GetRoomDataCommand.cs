@@ -7,12 +7,12 @@ using RevitMcp.AddIn.Dispatching;
 namespace RevitMcp.AddIn.Commands;
 
 /// <summary>
-/// Devuelve datos detallados de los espacios/habitaciones del proyecto.
-/// Incluye nombre, número, área, perímetro, nivel y punto de ubicación.
-///
+/// Devuelve datos detallados de las habitaciones del proyecto.
 /// Parámetros:
-///   view_id   (int, opcional) — filtrar por vista/nivel activa
-///   room_id   (int, opcional) — datos de un único room
+///   room_id           (int, opcional)    — datos de una sola habitación por ID.
+///   level_name        (string, opcional) — filtrar por nombre de nivel.
+///   view_id           (int, opcional)    — filtrar por vista.
+///   include_unenclosed (bool, opcional)  — incluir habitaciones con área=0 (default false).
 /// </summary>
 public sealed class GetRoomDataCommand : IRevitCommand
 {
@@ -31,24 +31,37 @@ public sealed class GetRoomDataCommand : IRevitCommand
         {
             var room = doc.GetElement(new ElementId(ridProp.GetInt64())) as Room
                 ?? throw new InvalidOperationException("room_id is not a Room.");
-            return new { status = "ok", rooms = new[] { RoomData(doc, room) } };
+            return new { status = "ok", count = 1, rooms = new[] { RoomData(doc, room) } };
         }
+
+        bool includeUnenclosed = arguments.TryGetProperty("include_unenclosed", out var iuProp)
+            && iuProp.ValueKind == JsonValueKind.True;
 
         FilteredElementCollector col;
         if (arguments.TryGetProperty("view_id", out var vidProp))
-        {
             col = new FilteredElementCollector(doc, new ElementId(vidProp.GetInt64()));
-        }
         else
-        {
             col = new FilteredElementCollector(doc);
+
+        // Filtro opcional por nivel
+        Level? filterLevel = null;
+        if (arguments.TryGetProperty("level_name", out var lvlProp))
+        {
+            var lvlName = lvlProp.GetString() ?? "";
+            filterLevel = new FilteredElementCollector(doc)
+                .OfClass(typeof(Level))
+                .Cast<Level>()
+                .FirstOrDefault(l => string.Equals(l.Name, lvlName, StringComparison.OrdinalIgnoreCase));
+            if (filterLevel is null)
+                throw new InvalidOperationException($"Level '{lvlName}' not found.");
         }
 
         var rooms = col
             .OfCategory(BuiltInCategory.OST_Rooms)
             .WhereElementIsNotElementType()
             .Cast<Room>()
-            .Where(r => r.Area > 0)
+            .Where(r => includeUnenclosed || r.Area > 0)
+            .Where(r => filterLevel is null || r.LevelId == filterLevel.Id)
             .OrderBy(r => r.Number)
             .Select(r => RoomData(doc, r))
             .ToList();
@@ -61,7 +74,6 @@ public sealed class GetRoomDataCommand : IRevitCommand
         var loc = (r.Location as LocationPoint)?.Point;
         var level = doc.GetElement(r.LevelId) as Level;
 
-        // Obtener perímetro desde los segmentos de límite
         double perimeterFt = 0;
         try
         {
@@ -73,16 +85,16 @@ public sealed class GetRoomDataCommand : IRevitCommand
 
         return new
         {
-            room_id        = r.Id.Value,
-            name           = r.Name,
-            number         = r.Number,
-            area_sqm       = Math.Round(r.Area * SqFtToSqM, 2),
-            area_sqft      = Math.Round(r.Area, 2),
-            perimeter_mm   = Math.Round(perimeterFt * FootToMm, 0),
-            level_name     = level?.Name ?? "",
-            level_id       = r.LevelId.Value,
-            x_mm           = loc != null ? Math.Round(loc.X * FootToMm, 0) : 0,
-            y_mm           = loc != null ? Math.Round(loc.Y * FootToMm, 0) : 0
+            room_id      = r.Id.Value,
+            name         = r.Name,
+            number       = r.Number,
+            area_sqm     = Math.Round(r.Area * SqFtToSqM, 2),
+            area_sqft    = Math.Round(r.Area, 2),
+            perimeter_mm = Math.Round(perimeterFt * FootToMm, 0),
+            level_name   = level?.Name ?? "",
+            level_id     = r.LevelId.Value,
+            x_mm         = loc != null ? Math.Round(loc.X * FootToMm, 0) : 0,
+            y_mm         = loc != null ? Math.Round(loc.Y * FootToMm, 0) : 0
         };
     }
 }

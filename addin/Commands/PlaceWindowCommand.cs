@@ -40,10 +40,18 @@ public sealed class PlaceWindowCommand : IRevitCommand
         using (var tx = new Transaction(doc, "MCP — Place Window"))
         {
             tx.Start();
-            if (!symbol.IsActive) symbol.Activate();
-            doc.Regenerate();
+            // Activar dentro de la transacción principal, igual que auto_place_windows
+            if (!symbol.IsActive) { symbol.Activate(); doc.Regenerate(); }
+
+            // Re-fetch wall post-activate/regenerate para evitar referencia obsoleta
+            wall = doc.GetElement(hostWallId) as Wall
+                ?? throw new InvalidOperationException($"Wall {hostWallId.Value} not found.");
+            var level = doc.GetElement(wall.LevelId) as Level
+                ?? throw new InvalidOperationException("Wall has no associated level.");
+
             var insertionPoint = HostedPlacementUtils.ProjectPointToWall(wall, xMm, yMm, sillHeightMm);
-            window = doc.Create.NewFamilyInstance(insertionPoint, symbol, wall, StructuralType.NonStructural);
+            // Usar overload con Level — mismo que auto_place_windows, evita "referenced object not valid"
+            window = doc.Create.NewFamilyInstance(insertionPoint, symbol, wall, level, StructuralType.NonStructural);
             SetSillHeight(window, sillHeightMm);
             tx.Commit();
         }

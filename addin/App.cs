@@ -1,6 +1,10 @@
+using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using RevitMcp.AddIn.Chat;
@@ -22,6 +26,15 @@ public sealed class RevitMcpApplication : IExternalApplication
 
     private HttpServer? _httpServer;
     private CommandDispatcher? _dispatcher;
+    private static Autodesk.Revit.DB.Document? _lastActiveDoc;
+
+    // true mientras OnIdling ejecuta creación de habitaciones — permite auto-cerrar diálogos
+    private static bool _isIdlingCreatingRooms;
+
+    // P/Invoke para traer la ventana de Revit al frente tras activar una vista
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    private const int SwRestore = 9;
 
     /// <summary>
     /// Invocado por Revit al arrancar. Inicializa el registro de comandos,
@@ -52,6 +65,15 @@ public sealed class RevitMcpApplication : IExternalApplication
 
             RegisterMauCodeChat(application, _dispatcher);
             CreateRibbonUi(application);
+
+            // Escanear atajos de teclado del usuario en segundo plano para que
+            // execute_revit_command los tenga disponibles desde el primer uso.
+            Task.Run(() =>
+            {
+                var xmlPath = Commands.ScanKeyboardShortcutsCommand.FindShortcutsFile();
+                if (xmlPath is not null)
+                    Commands.ScanKeyboardShortcutsCommand.LoadAndCache(xmlPath);
+            });
 
             return Result.Succeeded;
         }
@@ -174,7 +196,23 @@ public sealed class RevitMcpApplication : IExternalApplication
         application.Idling -= OnIdling;
         _httpServer?.Stop();
         _httpServer = null;
+
+        // Auto-guardar el documento activo antes de cerrar — referencia guardada en OnIdling
+        if (_lastActiveDoc != null)
+        {
+            try
+            {
+                if (!_lastActiveDoc.IsReadOnly && !string.IsNullOrWhiteSpace(_lastActiveDoc.PathName))
+                    _lastActiveDoc.Save();
+            }
+            catch { /* guardar es best-effort: no fallar el shutdown */ }
+        }
+
         _dispatcher = null;
+
+        // Eliminar imágenes exportadas por MCP durante esta sesión
+        Commands.ModelChangeTracker.CleanupAll();
+
         return Result.Succeeded;
     }
 
@@ -188,49 +226,212 @@ public sealed class RevitMcpApplication : IExternalApplication
     {
         // Auto-cerrar diálogos informativos de esquema/advertencia (DialogId conocidos)
         // para evitar bloqueos al abrir proyectos.
+        bool autoClose = CommandDispatcher.IsExecutingCommand || _isIdlingCreatingRooms;
+
         if (e is TaskDialogShowingEventArgs td)
         {
-            // "esquema incorrecto" y similares son solo avisos — cerrar automáticamente
             bool isInfoOnly = td.DialogId?.Contains("WrongSchema", StringComparison.OrdinalIgnoreCase) == true
                 || td.DialogId?.Contains("Schema", StringComparison.OrdinalIgnoreCase) == true;
 
-            if (CommandDispatcher.IsExecutingCommand)
-                e.OverrideResult((int)TaskDialogResult.Yes);
+            if (autoClose)
+                e.OverrideResult((int)TaskDialogResult.Close);
             else if (isInfoOnly)
                 e.OverrideResult((int)TaskDialogResult.Close);
         }
-        else if (CommandDispatcher.IsExecutingCommand)
+        else if (autoClose)
         {
             e.OverrideResult(1); // IDOK para MessageBox
         }
     }
 
     /// <summary>
-    /// Activa la vista encolada por <see cref="Commands.ActivateViewCommand"/> en el
-    /// siguiente ciclo Idling. Necesario en Revit 2027 porque asignar
-    /// <c>UIDocument.ActiveView</c> directamente desde
-    /// <c>IExternalEventHandler.Execute()</c> lanza una excepción de estado inválido.
-    /// El campo <see cref="Commands.PendingViewActivation.ViewId"/> se borra
-    /// inmediatamente después de aplicar la activación para que la operación
-    /// ocurra exactamente una vez.
+    /// Ciclo Idling: activa vistas y ejecuta creaciones de habitaciones.
+    /// IMPORTANTE: uidoc.ActiveView SOLO puede asignarse directamente en este método
+    /// (no en helpers llamados desde él). Revit 2027 lanza "temporarily disabled"
+    /// si el assignment ocurre en un stack frame más profundo.
     /// </summary>
-    private static void OnIdling(object? sender, Autodesk.Revit.UI.Events.IdlingEventArgs e)
+    private static void OnIdling(object? sender, IdlingEventArgs e)
     {
-        var pendingId = Commands.PendingViewActivation.ViewId;
-        if (pendingId is null) return;
-
-        // Limpiar antes de activar para evitar reintentos en caso de excepción
-        Commands.PendingViewActivation.ViewId = null;
-
         if (sender is not UIApplication uiApp) return;
+
+        if (uiApp.ActiveUIDocument?.Document is { } activeDoc)
+        {
+            Chat.RevitProjectContext.CurrentDocumentPath = activeDoc.PathName;
+            _lastActiveDoc = activeDoc;
+        }
 
         var uidoc = uiApp.ActiveUIDocument;
         if (uidoc is null) return;
+        var doc = uidoc.Document;
 
-        var view = uidoc.Document.GetElement(pendingId) as Autodesk.Revit.DB.View;
-        if (view is null) return;
+        // Activar vista explícita encolada por ActivateViewCommand
+        var pendingId = Commands.PendingViewActivation.ViewId;
+        if (pendingId is not null)
+        {
+            Commands.PendingViewActivation.ViewId = null;
+            var view = doc.GetElement(pendingId) as View;
+            if (view is not null)
+            {
+                uidoc.ActiveView = view;
+                // Traer la ventana de Revit al frente para que el usuario vea la vista
+                var hwnd = Process.GetCurrentProcess().MainWindowHandle;
+                ShowWindow(hwnd, SwRestore);
+                SetForegroundWindow(hwnd);
+            }
+            return;
+        }
 
-        uidoc.ActiveView = view;
+        bool hasPendingRooms = Commands.PendingRoomCreation.IsQueued || Commands.PendingRoomCreation.IsAutoQueued;
+        if (!hasPendingRooms) return;
+
+        if (!Commands.PendingRoomCreation.ViewActivated)
+        {
+            // Activar FloorPlan del nivel — DEBE hacerse inline aquí, no en helpers.
+            // Un solo intento: si falla, proceder de todas formas para no bloquearse.
+            var levelName2 = Commands.PendingRoomCreation.IsQueued
+                ? Commands.PendingRoomCreation.LevelName
+                : Commands.PendingRoomCreation.AutoLevelName;
+            var roomLevel2 = ResolveRoomLevel(doc, levelName2);
+
+            if (roomLevel2 is null)
+            {
+                Commands.PendingRoomCreation.Result = new { status = "error", message = $"Level '{levelName2}' not found." };
+                Commands.PendingRoomCreation.ClearRequest();
+                return;
+            }
+
+            var fp2 = new FilteredElementCollector(doc)
+                .OfClass(typeof(ViewPlan))
+                .Cast<ViewPlan>()
+                .FirstOrDefault(v => !v.IsTemplate
+                    && v.ViewType == ViewType.FloorPlan
+                    && v.GenLevel?.Id == roomLevel2.Id);
+
+            if (fp2 is not null)
+                try { uidoc.ActiveView = fp2; } catch { /* intentar continuar con la vista activa */ }
+
+            Commands.PendingRoomCreation.ViewActivated = true;
+            // Crear habitaciones en el MISMO ciclo donde se activó la vista
+            _isIdlingCreatingRooms = true;
+            try { ExecutePendingRoomCreation(doc, uidoc); }
+            finally { _isIdlingCreatingRooms = false; }
+        }
+        else
+        {
+            _isIdlingCreatingRooms = true;
+            try { ExecutePendingRoomCreation(doc, uidoc); }
+            finally { _isIdlingCreatingRooms = false; }
+        }
+    }
+
+    /// <summary>
+    /// Crea habitaciones en el nivel encolado. La vista FloorPlan fue activada en
+    /// el Idling previo (Fase 1). No verifica la vista activa — NewRooms2 usará
+    /// el estado interno de Revit que fue preparado en Fase 1.
+    /// </summary>
+    private static void ExecutePendingRoomCreation(Document doc, UIDocument uidoc)
+    {
+        try
+        {
+            var levelName = Commands.PendingRoomCreation.IsQueued
+                ? Commands.PendingRoomCreation.LevelName
+                : Commands.PendingRoomCreation.AutoLevelName;
+
+            var level = ResolveRoomLevel(doc, levelName);
+            if (level is null)
+            {
+                Commands.PendingRoomCreation.Result = new { status = "error", message = $"Level '{levelName}' not found." };
+                return;
+            }
+
+            Commands.PendingRoomCreation.Result = Commands.PendingRoomCreation.IsQueued
+                ? IdlingCreateSingleRoom(doc, level)
+                : IdlingCreateAutoRooms(doc, level);
+        }
+        catch (Exception ex)
+        {
+            Commands.PendingRoomCreation.Result = new { status = "error", message = ex.Message };
+        }
+        finally
+        {
+            Commands.PendingRoomCreation.ClearRequest();
+        }
+    }
+
+    private static Level? ResolveRoomLevel(Document doc, string? name)
+    {
+        var levels = new FilteredElementCollector(doc)
+            .OfClass(typeof(Level))
+            .Cast<Level>()
+            .ToList();
+        if (levels.Count == 0) return null;
+        if (string.IsNullOrWhiteSpace(name)) return levels.OrderBy(l => l.Elevation).First();
+        return levels.FirstOrDefault(l => string.Equals(l.Name, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Elimina advertencias durante el commit para evitar diálogos bloqueantes.</summary>
+    private sealed class SuppressWarningsPreprocessor : IFailuresPreprocessor
+    {
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor a)
+        {
+            foreach (var f in a.GetFailureMessages())
+                if (f.GetSeverity() == FailureSeverity.Warning) a.DeleteWarning(f);
+            return FailureProcessingResult.Continue;
+        }
+    }
+
+    private static object IdlingCreateSingleRoom(Document doc, Level level)
+    {
+        try
+        {
+            using var tx = new Transaction(doc, "MCP — Create Room");
+            var fo = tx.GetFailureHandlingOptions();
+            fo.SetFailuresPreprocessor(new SuppressWarningsPreprocessor());
+            tx.SetFailureHandlingOptions(fo);
+            tx.Start();
+            doc.Regenerate(); // forzar cálculo de límites antes de colocar la habitación
+            var room = doc.Create.NewRoom(level, new UV(
+                Commands.PendingRoomCreation.X_ft,
+                Commands.PendingRoomCreation.Y_ft));
+            if (room?.IsValidObject != true)
+            {
+                tx.RollBack();
+                return new { status = "error", message = "Room not created — verify wall enclosure at UV point." };
+            }
+            var name   = Commands.PendingRoomCreation.Name;
+            var number = Commands.PendingRoomCreation.Number;
+            if (!string.IsNullOrWhiteSpace(name))   room.Name   = name;
+            if (!string.IsNullOrWhiteSpace(number)) room.Number = number;
+            doc.Regenerate(); // recalcular área antes de leer Room.Area
+            tx.Commit();
+            return new { status = "created", room_id = room.Id.Value, name = room.Name, number = room.Number, level = level.Name, area_m2 = Math.Round(room.Area * 0.092903, 3) };
+        }
+        catch (Exception ex) { return new { status = "error", message = ex.Message }; }
+    }
+
+    private static object IdlingCreateAutoRooms(Document doc, Level level)
+    {
+        try
+        {
+            ICollection<ElementId> created;
+            using var tx = new Transaction(doc, "MCP — Auto Create Rooms");
+            var fo = tx.GetFailureHandlingOptions();
+            fo.SetFailuresPreprocessor(new SuppressWarningsPreprocessor());
+            tx.SetFailureHandlingOptions(fo);
+            tx.Start();
+            doc.Regenerate();
+            created = doc.Create.NewRooms2(level);
+            tx.Commit();
+
+            var rooms = created
+                .Select(id => doc.GetElement(id) as Room)
+                .Where(r => r?.IsValidObject == true)
+                .Select(r => new { id = r!.Id.Value, name = r.Name, number = r.Number, area_m2 = Math.Round(r.Area * 0.092903, 3) })
+                .ToList<object>();
+
+            return new { status = "created", count = rooms.Count, level = level.Name, rooms };
+        }
+        catch (Exception ex) { return new { status = "error", message = ex.Message }; }
     }
 
     /// <summary>
@@ -246,12 +447,14 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new CreateLevelCommand());
         registry.Register(new NewProjectCommand());
         registry.Register(new OpenProjectCommand());
+        registry.Register(new ListRecentProjectsCommand());
         registry.Register(new SaveProjectCommand());
         registry.Register(new CreateWallCommand());
         registry.Register(new CreateWallChainCommand());
         registry.Register(new CreateRectangularRoomWallsCommand());
         registry.Register(new DeleteElementCommand());
         registry.Register(new DeleteElementsCommand());
+        registry.Register(new ClearProjectCommand());
         registry.Register(new MoveElementCommand());
         registry.Register(new CopyElementCommand());
         registry.Register(new RotateElementCommand());
@@ -359,5 +562,19 @@ public sealed class RevitMcpApplication : IExternalApplication
         registry.Register(new CreateSectionBoxCommand());
         registry.Register(new ExportImageCommand());
         registry.Register(new GetModelSummaryCommand());
+        registry.Register(new PlaceFurnitureBulkCommand());
+        registry.Register(new GetFloorPlanDataCommand());
+        registry.Register(new ScanKeyboardShortcutsCommand());
+        registry.Register(new ExecuteRevitCommandCommand());
+        registry.Register(new CaptureModelViewsCommand());
+        registry.Register(new CreateProjectTemplateCommand());
+        registry.Register(new CreateRoomSeparatorCommand());
+        registry.Register(new BatchSetElementParameterCommand());
+        registry.Register(new GetRoomBoundariesCommand());
+        registry.Register(new CreateCeilingByRoomCommand());
+        registry.Register(new CreateCeilingsFromRoomsCommand());
+        registry.Register(new GridCreateRoomsCommand());
+        registry.Register(new SetLevelRoomBoundingCommand());
+        registry.Register(new BatchAssignMaterialCommand());
     }
 }

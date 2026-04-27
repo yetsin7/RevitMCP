@@ -76,6 +76,9 @@ public sealed class CommandDispatcher : IExternalEventHandler
 
                 var result = command.Execute(app, request.Arguments);
                 request.Completion.TrySetResult(result);
+
+                // Registrar mutación para el sistema de captura automática
+                Commands.ModelChangeTracker.RecordMutation(request.CommandName);
             }
             catch (Exception ex)
             {

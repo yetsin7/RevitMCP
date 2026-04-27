@@ -23,9 +23,9 @@ public sealed class SaveProjectCommand : IRevitCommand
 
         if (!string.IsNullOrWhiteSpace(path))
         {
-            var options = new SaveAsOptions { OverwriteExistingFile = true };
+            var options = new SaveAsOptions { OverwriteExistingFile = true, MaximumBackups = 3 };
             doc.SaveAs(path, options);
-            return new { status = "saved_as", path };
+            return new { status = "saved_as", path, max_backups = 3 };
         }
 
         if (string.IsNullOrEmpty(doc.PathName))

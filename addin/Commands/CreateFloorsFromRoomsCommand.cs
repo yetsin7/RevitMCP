@@ -38,6 +38,9 @@ public sealed class CreateFloorsFromRoomsCommand : IRevitCommand
 
         using (var tx = new Transaction(doc, "MCP — Create Floors From Rooms"))
         {
+            var fo = tx.GetFailureHandlingOptions();
+            fo.SetFailuresPreprocessor(new SuppressWarningsPreprocessor());
+            tx.SetFailureHandlingOptions(fo);
             tx.Start();
             foreach (var room in rooms)
             {
@@ -86,6 +89,16 @@ public sealed class CreateFloorsFromRoomsCommand : IRevitCommand
             loops.Add(loop);
         }
         return loops;
+    }
+
+    private sealed class SuppressWarningsPreprocessor : IFailuresPreprocessor
+    {
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor a)
+        {
+            foreach (var f in a.GetFailureMessages())
+                if (f.GetSeverity() == FailureSeverity.Warning) a.DeleteWarning(f);
+            return FailureProcessingResult.Continue;
+        }
     }
 
     private static Level ResolveLevel(Document doc, string? name)

@@ -128,9 +128,24 @@ public sealed class ClaudeCliClient : IChatBackend
                 text = txt.GetString() ?? trimmed;
             }
 
-            // El CLI no nos dice qué tools llamó en este formato; lo dejamos vacío
-            // para no inventar datos.
-            return new TurnResult(text, Array.Empty<string>());
+            // Leer tokens reales del CLI: input + cache_creation + cache_read + output
+            int tokens = 0;
+            if (root.TryGetProperty("usage", out var usage))
+            {
+                tokens += usage.TryGetProperty("input_tokens",                out var inp)   ? inp.GetInt32()   : 0;
+                tokens += usage.TryGetProperty("output_tokens",               out var out_)  ? out_.GetInt32()  : 0;
+                tokens += usage.TryGetProperty("cache_creation_input_tokens", out var cCre)  ? cCre.GetInt32()  : 0;
+                tokens += usage.TryGetProperty("cache_read_input_tokens",     out var cRead) ? cRead.GetInt32() : 0;
+            }
+
+            // Fallback: estimar desde cost_usd si no hay usage (precio promedio Sonnet ~$6.6/MTok)
+            if (tokens == 0 && root.TryGetProperty("total_cost_usd", out var cost))
+            {
+                var usd = cost.ValueKind == JsonValueKind.Number ? cost.GetDouble() : 0.0;
+                if (usd > 0) tokens = (int)(usd * 1_000_000.0 / 6.6);
+            }
+
+            return new TurnResult(text, Array.Empty<string>(), tokens);
         }
         catch (JsonException)
         {

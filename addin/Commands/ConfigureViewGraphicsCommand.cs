@@ -14,7 +14,8 @@ namespace RevitMcp.AddIn.Commands;
 ///   shadow_intensity, cast_shadows, background (gradient|sky|none),
 ///   sky_color, horizon_color, ground_color, sketchy_lines, sketchy_jitter,
 ///   sketchy_extension, depth_cueing, transparency, smooth_edges,
-///   silhouettes, activate.
+///   silhouettes, activate,
+///   annotation_categories (object: {"CategoryName": true/false}) — visibilidad por categoría.
 /// </summary>
 public sealed class ConfigureViewGraphicsCommand : IRevitCommand
 {
@@ -187,6 +188,31 @@ public sealed class ConfigureViewGraphicsCommand : IRevitCommand
                     }
                 }
                 catch { changes.Add("depth_cueing=skipped"); }
+            }
+
+            // Visibilidad de categorías por vista (annotation_categories / model_categories)
+            if (arguments.TryGetProperty("annotation_categories", out var catsProp))
+            {
+                foreach (var cat in catsProp.EnumerateObject())
+                {
+                    var catName = cat.Name;
+                    var visible = cat.Value.GetBoolean();
+                    Category? found = null;
+                    foreach (Category c in doc.Settings.Categories)
+                    {
+                        if (string.Equals(c.Name, catName, StringComparison.OrdinalIgnoreCase))
+                        { found = c; break; }
+                        foreach (Category sub in c.SubCategories)
+                            if (string.Equals(sub.Name, catName, StringComparison.OrdinalIgnoreCase))
+                            { found = sub; break; }
+                        if (found is not null) break;
+                    }
+                    if (found is not null && view.CanCategoryBeHidden(found.Id))
+                    {
+                        view.SetCategoryHidden(found.Id, !visible);
+                        changes.Add($"category_{catName}={visible}");
+                    }
+                }
             }
 
             tx.Commit();

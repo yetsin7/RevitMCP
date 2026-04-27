@@ -57,32 +57,33 @@ public sealed class CreateStaircaseCommand : IRevitCommand
             ?? throw new InvalidOperationException("No StairsType found in document.");
 
         ElementId stairsId;
-        using var tx = new Transaction(doc, "MCP — Create Staircase");
-        tx.Start();
 
+        // Revit 2027: Start(baseLevelId, topLevelId) crea las escaleras con
+        // los niveles ya asignados. El scope debe estar FUERA de cualquier
+        // Transaction; la Transaction va DENTRO del scope.
         using (var scope = new StairsEditScope(doc, "MCP Staircase"))
         {
-            stairsId = scope.Start(ElementId.InvalidElementId);
+            stairsId = scope.Start(baseLevel.Id, topLevel.Id);
 
-            // Configurar restricciones de la escalera
-            var stairs = doc.GetElement(stairsId) as Stairs;
-            if (stairs != null)
+            using (var tx = new Transaction(doc, "MCP — Create Staircase"))
             {
-                stairs.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.Set(baseLevel.Id);
-                stairs.get_Parameter(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM)?.Set(topLevel.Id);
-                stairs.DesiredRisersNumber = riserCount;
+                tx.Start();
+
+                var stairs = doc.GetElement(stairsId) as Stairs;
+                if (stairs != null)
+                    stairs.DesiredRisersNumber = riserCount;
+
+                var runLine = Line.CreateBound(
+                    new XYZ(sx, sy, baseLevel.Elevation),
+                    new XYZ(ex, ey, baseLevel.Elevation));
+
+                StairsRun.CreateStraightRun(doc, stairsId, runLine, StairsRunJustification.Center);
+
+                tx.Commit();
             }
-
-            var runLine = Line.CreateBound(
-                new XYZ(sx, sy, 0),
-                new XYZ(ex, ey, 0));
-
-            StairsRun.CreateStraightRun(doc, stairsId, runLine, StairsRunJustification.Center);
 
             scope.Commit(new StairsScopeFailuresPreprocessor());
         }
-
-        tx.Commit();
 
         return new
         {

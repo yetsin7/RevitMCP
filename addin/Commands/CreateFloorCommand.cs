@@ -34,25 +34,34 @@ public sealed class CreateFloorCommand : IRevitCommand
         var floorType = ResolveFloorType(doc, floorTypeName);
         var curveLoop = BuildCurveLoop(boundary, level.Elevation);
 
-        Floor floor;
+        ElementId floorId;
+        string floorTypeName2 = floorType.Name;
+        string levelName2 = level.Name;
         using (var tx = new Transaction(doc, "MCP — Create Floor"))
         {
+            var fo = tx.GetFailureHandlingOptions();
+            fo.SetFailuresPreprocessor(new SuppressWarningsPreprocessor());
+            tx.SetFailureHandlingOptions(fo);
             tx.Start();
-            floor = Floor.Create(doc, new List<CurveLoop> { curveLoop }, floorType.Id, level.Id);
+            var floor = Floor.Create(doc, new List<CurveLoop> { curveLoop }, floorType.Id, level.Id);
+            floorId = floor.Id;
             tx.Commit();
         }
 
-        return new { status = "created", floor_id = floor.Id.Value, floor_type = floorType.Name, level = level.Name };
+        return new { status = "created", floor_id = floorId.Value, floor_type = floorTypeName2, level = levelName2 };
     }
 
     /// <summary>Construye un CurveLoop cerrado a partir de los puntos del JSON.</summary>
     private static CurveLoop BuildCurveLoop(JsonElement boundary, double elevation)
     {
+        // Floor.Create posiciona la losa en la elevación del nivel; el perfil
+        // debe estar en Z=0 (plano horizontal) — usar elevación aquí causa
+        // "referenced object not valid" en plantas superiores.
         var points = boundary.EnumerateArray()
             .Select(pt => new XYZ(
                 pt.GetProperty("x_mm").GetDouble() / MillimetersPerFoot,
                 pt.GetProperty("y_mm").GetDouble() / MillimetersPerFoot,
-                elevation))
+                0.0))
             .ToList();
 
         var loop = new CurveLoop();
@@ -63,6 +72,16 @@ public sealed class CreateFloorCommand : IRevitCommand
             loop.Append(Line.CreateBound(start, end));
         }
         return loop;
+    }
+
+    private sealed class SuppressWarningsPreprocessor : IFailuresPreprocessor
+    {
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor a)
+        {
+            foreach (var f in a.GetFailureMessages())
+                if (f.GetSeverity() == FailureSeverity.Warning) a.DeleteWarning(f);
+            return FailureProcessingResult.Continue;
+        }
     }
 
     private static Level ResolveLevel(Document doc, string? name)

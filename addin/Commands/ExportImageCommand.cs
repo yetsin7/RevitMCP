@@ -55,6 +55,11 @@ public sealed class ExportImageCommand : IRevitCommand
 
         Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
 
+        // Registrar el directorio MCP_Views para limpieza al cerrar Revit
+        var outDir = Path.GetDirectoryName(outputPath)!;
+        if (outDir.EndsWith("MCP_Views", StringComparison.OrdinalIgnoreCase))
+            ModelChangeTracker.TrackDirectory(outDir);
+
         var opts = new ImageExportOptions
         {
             ExportRange             = ExportRange.SetOfViews,
@@ -69,14 +74,43 @@ public sealed class ExportImageCommand : IRevitCommand
 
         doc.ExportImage(opts);
 
+        // Revit añade " - {ViewName}.ext" al FilePath base; resolver el archivo real
+        var ext        = isPng ? ".png" : ".jpg";
+        var baseName   = Path.GetFileNameWithoutExtension(outputPath);
+        var actualPath = ResolveExportedFile(outDir, baseName, ext, outputPath);
+
+        ModelChangeTracker.TrackFile(actualPath);
+
         return new
         {
             status      = "exported",
             view_id     = viewId.Value,
             view_name   = view.Name,
-            output_path = outputPath,
+            output_path = actualPath,
             format      = isPng ? "PNG" : "JPG",
             pixel_width = width
         };
+    }
+
+    // Revit puede exportar como "{baseName}.ext" o "{baseName} - {ViewName}.ext".
+    // Devuelve la ruta real del archivo exportado más reciente que coincida.
+    // Revit puede añadir " - {ViewName}.ext" y a veces cambia la extensión (png→jpg).
+    // Busca por nombre base con cualquier extensión de imagen.
+    private static string ResolveExportedFile(string dir, string baseName, string ext, string fallback)
+    {
+        if (File.Exists(fallback)) return fallback;
+
+        var searchDirs = new[] { dir, Path.GetDirectoryName(dir) ?? dir };
+        foreach (var searchDir in searchDirs)
+        {
+            if (!Directory.Exists(searchDir)) continue;
+            var candidates = new List<string>();
+            foreach (var pattern in new[] { $"{baseName}*{ext}", $"{baseName}*.jpg", $"{baseName}*.png" })
+                candidates.AddRange(Directory.GetFiles(searchDir, pattern));
+
+            if (candidates.Count > 0)
+                return candidates.OrderByDescending(File.GetLastWriteTime).First();
+        }
+        return fallback;
     }
 }

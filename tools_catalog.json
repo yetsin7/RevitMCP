@@ -20,27 +20,77 @@
     },
     {
       "name": "list_templates",
-      "description": "Lista las plantillas .rte instaladas en Revit.",
+      "description": "Lista todas las plantillas .rte y proyectos .rvt recientes disponibles en Revit. Escanea la carpeta de sistema (ProgramData), la carpeta de usuario (AppData/Templates) y archivos recientes del usuario. Acepta filtro por nombre parcial para encontrar una plantilla específica. Devuelve nombre, ruta, origen (system/user/recent), categoría inferida, tamaño y fecha.",
       "category": "project",
       "risk": "low",
-      "tags": ["template", "plantilla", "rte"],
-      "input_schema": { "type": "object", "properties": {}, "required": [] }
+      "tags": ["template", "plantilla", "rte", "listar plantillas", "buscar plantilla", "plantillas disponibles", "archivos recientes"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name_filter":    { "type": "string",  "description": "Filtro parcial por nombre (ej: 'residential', 'casa', 'commercial'). Devuelve solo coincidencias." },
+          "include_recent": { "type": "boolean", "description": "Incluir archivos .rvt recientes del usuario (default true)." }
+        },
+        "required": []
+      }
     },
     {
       "name": "new_project",
-      "description": "Crea un nuevo proyecto desde una plantilla y lo abre.",
+      "description": "Crea un nuevo proyecto Revit y lo abre. La plantilla se selecciona por: (1) ruta exacta con template_path, (2) búsqueda por nombre parcial con template_name buscando en todas las ubicaciones incluyendo archivos recientes, (3) selección inteligente automática según project_type (residential/commercial/industrial/interior/mep/structural), o (4) plantilla por defecto. Opcionalmente guarda el proyecto en save_path.",
       "category": "project",
       "risk": "medium",
-      "tags": ["new project", "nuevo proyecto", "crear proyecto"],
-      "input_schema": { "type": "object", "properties": { "template_path": { "type": "string" } }, "required": [] }
+      "tags": ["new project", "nuevo proyecto", "crear proyecto", "abrir plantilla", "proyecto desde plantilla"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "template_path": { "type": "string", "description": "Ruta exacta al archivo .rte o .rvt." },
+          "template_name": { "type": "string", "description": "Nombre parcial de la plantilla — busca en todas las ubicaciones incluyendo archivos recientes." },
+          "project_type":  { "type": "string", "description": "Tipo de proyecto para selección inteligente: residential, commercial, industrial, interior, mep, structural." },
+          "save_path":     { "type": "string", "description": "Ruta donde guardar el proyecto inmediatamente después de crearlo (opcional)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "create_project_template",
+      "description": "Crea una plantilla de Revit completa y lista para usar (.rte) configurada con niveles estándar, vistas de planta por nivel, alzados del edificio (N/S/E/W), vista 3D isométrica e información del proyecto. La plantilla se guarda automáticamente en la carpeta de usuario de Revit (AppData/Templates) y queda disponible en list_templates y new_project para reutilización inmediata. Soporta tipos: residential, commercial, industrial, interior, mixed_use.",
+      "category": "project",
+      "risk": "medium",
+      "tags": ["crear plantilla", "create template", "nueva plantilla", "plantilla compleja", "plantilla personalizada", "rte", "registrar plantilla", "plantilla arquitectura", "plantilla residencial"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name":             { "type": "string",  "description": "Nombre de la plantilla (ej: 'Casa Dos Pisos Métrica')." },
+          "project_type":     { "type": "string",  "description": "Tipo: residential (default), commercial, industrial, interior, mixed_use, mep." },
+          "num_floors":       { "type": "number",  "description": "Número de pisos habitables (sin contar planta baja y nivel de techo). Default: 2." },
+          "floor_height_mm":  { "type": "number",  "description": "Altura libre entre pisos en mm (default 3000). Industrial usa mínimo 7000." },
+          "save_to_templates":{ "type": "boolean", "description": "Registrar en carpeta de plantillas del usuario para aparecer en list_templates (default true)." },
+          "save_path":        { "type": "string",  "description": "Ruta personalizada de destino (sobreescribe save_to_templates)." }
+        },
+        "required": []
+      }
     },
     {
       "name": "open_project",
-      "description": "Abre un archivo .rvt existente y lo activa.",
+      "description": "Abre un archivo .rvt existente y lo activa. Acepta ruta completa O nombre parcial del archivo (busca automáticamente en carpetas comunes como Documentos y C:\\Dev).",
       "category": "project",
       "risk": "medium",
-      "tags": ["open", "abrir", "rvt"],
-      "input_schema": { "type": "object", "properties": { "path": { "type": "string" } }, "required": ["path"] }
+      "tags": ["open", "abrir", "rvt", "proyecto", "buscar"],
+      "input_schema": { "type": "object", "properties": { "path": { "type": "string", "description": "Ruta completa al .rvt O nombre parcial del archivo (ej: 'CasaMCP')" } }, "required": ["path"] }
+    },
+    {
+      "name": "list_recent_projects",
+      "description": "Lista los proyectos .rvt abiertos recientemente en Revit. Puede buscar por nombre con el parámetro 'search'.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["recent", "recientes", "historial", "buscar", "find", "projects"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "max_results": { "type": "integer", "description": "Máximo de resultados (default 20)" },
+          "search": { "type": "string", "description": "Filtrar por nombre de archivo" }
+        },
+        "required": []
+      }
     },
     {
       "name": "save_project",
@@ -124,7 +174,7 @@
     },
     {
       "name": "create_room",
-      "description": "Crea una habitación en un punto del nivel.",
+      "description": "Crea una habitación en un punto del nivel. Usa patrón queue+poll: 1ª llamada devuelve status='queued', llamar de nuevo inmediatamente; devuelve status='processing' mientras Idling activa vista y crea habitación; devuelve status='created' con el resultado final.",
       "category": "modeling",
       "risk": "medium",
       "tags": ["room", "habitación", "cuarto", "ambiente"],
@@ -132,7 +182,7 @@
     },
     {
       "name": "auto_create_rooms_from_walls",
-      "description": "Detecta regiones cerradas por muros en un nivel y coloca habitaciones automáticamente.",
+      "description": "Detecta regiones cerradas por muros en un nivel y coloca habitaciones automáticamente con NewRooms2. Patrón queue+poll: 1ª llamada devuelve status='queued', llamar de nuevo inmediatamente; devuelve status='processing' hasta que Idling crea las habitaciones; devuelve status='created' con lista de rooms creadas.",
       "category": "modeling",
       "risk": "medium",
       "tags": ["auto rooms", "auto habitaciones", "rooms automatic"],
@@ -153,6 +203,23 @@
       "risk": "high",
       "tags": ["delete", "borrar varios", "delete many"],
       "input_schema": { "type": "object", "properties": { "element_ids": { "type": "array", "items": { "type": "number" } } }, "required": ["element_ids"] }
+    },
+    {
+      "name": "clear_project",
+      "description": "Borra TODO el contenido del proyecto activo (muros, puertas, ventanas, suelos, techos, escaleras, mobiliario, rooms, líneas, cotas, anotaciones, etc.) en una sola transacción robusta. Por defecto conserva niveles, grids, vistas, láminas, fases, materiales y familias. Flags opcionales para borrar también views/sheets/grids/levels. Garantiza un proyecto en blanco para empezar de cero. ACCIÓN DESTRUCTIVA — la IA debe pedir confirmación explícita.",
+      "category": "project",
+      "risk": "high",
+      "tags": ["clear", "vaciar", "borrar todo", "limpiar", "reset", "wipe", "purge", "empezar de cero"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "delete_views":  { "type": "boolean", "description": "Borrar también vistas no-template (default false)." },
+          "delete_sheets": { "type": "boolean", "description": "Borrar también láminas (default false)." },
+          "delete_grids":  { "type": "boolean", "description": "Borrar también grids (default false)." },
+          "delete_levels": { "type": "boolean", "description": "Borrar también niveles (default false). Peligroso: deja el proyecto sin niveles." }
+        },
+        "required": []
+      }
     },
     {
       "name": "move_element",
@@ -251,11 +318,11 @@
     },
     {
       "name": "list_family_types",
-      "description": "Lista los tipos de familia cargados, opcionalmente por categoría.",
+      "description": "Lista los tipos de familia cargados, opcionalmente por categoría. IMPORTANTE: Revit en español usa nombres de categoría en español. Usar: 'Ventanas' (no 'Windows'), 'Puertas' (no 'Doors'), 'Muros' (no 'Walls'), 'Suelos' (no 'Floors'), 'Mobiliario' (no 'Furniture'), 'Columnas' (no 'Columns').",
       "category": "family",
       "risk": "low",
-      "tags": ["family", "familia", "type", "tipo", "symbols"],
-      "input_schema": { "type": "object", "properties": { "category": { "type": "string" } }, "required": [] }
+      "tags": ["family", "familia", "type", "tipo", "symbols", "ventanas", "puertas", "mobiliario"],
+      "input_schema": { "type": "object", "properties": { "category": { "type": "string", "description": "Nombre de categoría en español: 'Ventanas', 'Puertas', 'Mobiliario', 'Suelos', 'Muros', etc." } }, "required": [] }
     },
     {
       "name": "load_family",
@@ -275,19 +342,19 @@
     },
     {
       "name": "place_door",
-      "description": "Coloca una puerta en un muro existente.",
+      "description": "Coloca una puerta en un muro existente en posición exacta. Usa door_type_id (obtener con list_family_types category='Puertas') y host_wall_id. z_offset_mm=100 por defecto (necesario en plantas superiores).",
       "category": "hosted",
       "risk": "medium",
       "tags": ["door", "puerta", "place door"],
-      "input_schema": { "type": "object", "properties": { "door_type_id": { "type": "number" }, "host_wall_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["door_type_id", "host_wall_id", "x_mm", "y_mm"] }
+      "input_schema": { "type": "object", "properties": { "door_type_id": { "type": "number" }, "host_wall_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "z_offset_mm": { "type": "number", "description": "Offset vertical sobre base del muro (default 100mm)" } }, "required": ["door_type_id", "host_wall_id", "x_mm", "y_mm"] }
     },
     {
       "name": "place_window",
-      "description": "Coloca una ventana en un muro existente.",
+      "description": "Coloca una ventana en posición exacta en un muro. Usa window_type_id (obtener con list_family_types category='Ventanas') y host_wall_id. sill_height_mm=900 por defecto.",
       "category": "hosted",
       "risk": "medium",
       "tags": ["window", "ventana", "place window"],
-      "input_schema": { "type": "object", "properties": { "window_type_id": { "type": "number" }, "host_wall_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "sill_height_mm": { "type": "number" } }, "required": ["window_type_id", "host_wall_id", "x_mm", "y_mm"] }
+      "input_schema": { "type": "object", "properties": { "window_type_id": { "type": "number" }, "host_wall_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "sill_height_mm": { "type": "number", "description": "Altura de alféizar en mm (default 900mm)" } }, "required": ["window_type_id", "host_wall_id", "x_mm", "y_mm"] }
     },
     {
       "name": "auto_place_doors",
@@ -424,14 +491,6 @@
       "input_schema": { "type": "object", "properties": { "sheet_id": { "type": "number" }, "view_id": { "type": "number" }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" } }, "required": ["sheet_id", "view_id"] }
     },
     {
-      "name": "export_pdf",
-      "description": "Exporta vistas/láminas a PDF. Escribe archivos al disco fuera de Revit.",
-      "category": "documentation",
-      "risk": "high",
-      "tags": ["pdf", "export", "exportar", "imprimir"],
-      "input_schema": { "type": "object", "properties": { "folder": { "type": "string" }, "view_ids": { "type": "array", "items": { "type": "number" } } }, "required": [] }
-    },
-    {
       "name": "list_revit_warnings",
       "description": "Lista las advertencias activas del documento.",
       "category": "validation",
@@ -529,14 +588,14 @@
     },
     {
       "name": "activate_view",
-      "description": "Activa (abre en pantalla) una vista del proyecto por nombre o por ID. Úsalo antes de crear cotas, anotaciones o cualquier operación que dependa de la vista activa.",
+      "description": "Abre y muestra en pantalla cualquier vista del proyecto: planta de nivel, vista 3D, sección, alzado o cualquier vista existente. Busca por nombre parcial (ej: 'Nivel 1', 'Vista 3D', '3d'). El estado 'queued' significa que Revit abre la vista en <1 segundo — no hace falta llamar de nuevo. Si no conoces el nombre, llama list_views primero.",
       "category": "view",
       "risk": "low",
-      "tags": ["vista", "view", "activar", "activate", "abrir", "open", "planta", "floor plan", "sección", "section", "3d"],
+      "tags": ["vista", "view", "activar", "activate", "abrir", "open", "mostrar", "show", "planta", "floor plan", "sección", "section", "3d", "nivel", "level", "cambiar vista", "switch view"],
       "input_schema": {
         "type": "object",
         "properties": {
-          "view_name": { "type": "string", "description": "Nombre exacto o parcial de la vista" },
+          "view_name": { "type": "string", "description": "Nombre exacto o parcial de la vista (ej: 'Nivel 1', 'Vista 3D', 'Planimetría')" },
           "view_id":   { "type": "number",  "description": "ID del elemento vista (tiene precedencia sobre view_name)" }
         },
         "required": []
@@ -1563,6 +1622,230 @@
       "risk": "low",
       "tags": ["resumen modelo", "model summary", "estado proyecto", "visión general", "conteo total", "resumen completo"],
       "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "scan_keyboard_shortcuts",
+      "description": "Lee el archivo KeyboardShortcuts.xml de Revit y devuelve todas las asignaciones de atajos de teclado configuradas por el usuario (ej: DR→puerta, WN→ventana, WA→muro). Actualiza la caché interna usada por execute_revit_command. Se ejecuta automáticamente al iniciar el add-in.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["atajos", "shortcuts", "teclas acceso rapido", "keyboard shortcuts", "comandos revit", "DR", "WN", "WA", "escanear"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "capture_model_views",
+      "description": "Captura el modelo 3D desde las 4 esquinas isométricas (corner_sw, corner_se, corner_nw, corner_ne) más planta superior (top). Guarda PNG en la carpeta MCP_Views del proyecto. Las imágenes se eliminan automáticamente al cerrar Revit. Soporta modo automático (auto: true) que solo captura si el número de mutaciones del modelo supera change_threshold (default 5). Usar periódicamente para verificar visualmente el modelo.",
+      "category": "export",
+      "risk": "low",
+      "tags": ["captura", "screenshot", "vista 3D", "analizar modelo", "verificar modelo", "fotografía modelo", "4 esquinas", "revisar modelo", "imagen 3D", "overview", "auto captura"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "angles": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Ángulos a capturar. Opciones: corner_sw, corner_se, corner_nw, corner_ne, top, front, back, left, right. Por defecto las 4 esquinas + top."
+          },
+          "auto":             { "type": "boolean", "description": "Solo capturar si mutations >= change_threshold (default false)." },
+          "change_threshold": { "type": "number",  "description": "Número mínimo de mutaciones para activar captura automática (default 5)." },
+          "view_id":          { "type": "number",  "description": "ID de la vista 3D base (opcional, usa la primera disponible)." },
+          "pixel_width":      { "type": "number",  "description": "Ancho de las imágenes en píxeles (default 1280)." },
+          "output_folder":    { "type": "string",  "description": "Carpeta de salida (default: carpeta del proyecto/MCP_Views)." },
+          "include_base64":   { "type": "boolean", "description": "Incluir contenido de las imágenes en base64 en la respuesta para análisis directo (default false)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "execute_revit_command",
+      "description": "Ejecuta un comando nativo de la UI de Revit por su atajo de teclado (ej: 'DR' para puerta, 'WN' para ventana, 'WA' para muro) o por su nombre interno (ej: 'ID_OBJECTS_DOOR'). Activa la herramienta exactamente como si el usuario presionara el atajo. Usa scan_keyboard_shortcuts para ver los atajos del usuario antes de llamar este comando.",
+      "category": "project",
+      "risk": "medium",
+      "tags": ["ejecutar comando", "execute command", "atajo teclado", "shortcut", "activar herramienta", "DR", "WN", "WA", "MD", "CM", "PP", "LI", "GP"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "shortcut":     { "type": "string", "description": "Tecla de acceso rápido del usuario (ej: 'DR', 'WN', 'WA'). Se resuelve contra los atajos escaneados." },
+          "command_name": { "type": "string", "description": "Nombre interno del comando Revit (ej: 'ID_OBJECTS_DOOR'). Alternativa al shortcut." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "place_furniture_bulk",
+      "description": "Coloca múltiples instancias de familias (mobiliario u otros) en una sola transacción. Los errores individuales se registran sin abortar el lote completo.",
+      "category": "elements",
+      "risk": "medium",
+      "tags": ["furniture", "mobiliario", "colocar varios", "bulk", "lote", "multiple"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "placements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "family_type_id":   { "type": "integer", "description": "ID del tipo de familia a colocar" },
+                "x_mm":             { "type": "number",  "description": "Coordenada X en milímetros" },
+                "y_mm":             { "type": "number",  "description": "Coordenada Y en milímetros" },
+                "level_name":       { "type": "string",  "description": "Nombre del nivel" },
+                "rotation_degrees": { "type": "number",  "description": "Rotación en grados (default 0)" }
+              },
+              "required": ["family_type_id", "x_mm", "y_mm", "level_name"]
+            }
+          }
+        },
+        "required": ["placements"]
+      }
+    },
+    {
+      "name": "get_floor_plan_data",
+      "description": "Devuelve un snapshot estructurado de una planta: muros (con coordenadas inicio/fin), puertas, ventanas y rooms. Permite a la IA entender el layout completo de un nivel sin múltiples consultas.",
+      "category": "elements",
+      "risk": "low",
+      "tags": ["planta", "floor plan", "layout", "muros nivel", "puertas nivel", "ventanas nivel", "rooms nivel", "estado planta"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "level_name": { "type": "string", "description": "Nombre del nivel a analizar (ej: 'Nivel 1')" }
+        },
+        "required": ["level_name"]
+      }
+    },
+    {
+      "name": "create_room_separator",
+      "description": "Crea líneas separadoras de habitación en la planta de un nivel. Las líneas separadoras cierran áreas abiertas para detectar habitaciones sin muros físicos. Ideal para espacios donde NewRooms2 devuelve 0 habitaciones.",
+      "category": "rooms",
+      "risk": "medium",
+      "tags": ["room separator", "línea separadora", "cerrar habitación", "boundary", "delimitar espacio"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "level_name": { "type": "string", "description": "Nombre del nivel base (default: el más bajo)." },
+          "lines": {
+            "type": "array",
+            "description": "Array de líneas [{start:{x,y}, end:{x,y}}] en mm.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": { "type": "object", "properties": { "x": {"type":"number"}, "y": {"type":"number"} }, "required":["x","y"] },
+                "end":   { "type": "object", "properties": { "x": {"type":"number"}, "y": {"type":"number"} }, "required":["x","y"] }
+              },
+              "required": ["start", "end"]
+            }
+          }
+        },
+        "required": ["lines"]
+      }
+    },
+    {
+      "name": "batch_set_element_parameter",
+      "description": "Establece el mismo parámetro en múltiples elementos en una transacción. Útil para renombrar habitaciones, asignar acabados o cambiar tipos en lote.",
+      "category": "elements",
+      "risk": "medium",
+      "tags": ["batch", "lote", "múltiples elementos", "set parameter", "renombrar varios"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_ids":    { "type": "array",  "items": {"type":"integer"}, "description": "IDs de los elementos." },
+          "parameter_name": { "type": "string", "description": "Nombre del parámetro." },
+          "value":          { "description": "Valor a aplicar (string, número o booleano)." }
+        },
+        "required": ["element_ids", "parameter_name", "value"]
+      }
+    },
+    {
+      "name": "get_room_boundaries",
+      "description": "Devuelve los segmentos de límite de habitaciones como coordenadas x,y en mm. Permite obtener el contorno exacto para construir pisos, techos o separadores con precisión.",
+      "category": "rooms",
+      "risk": "low",
+      "tags": ["room boundary", "contorno habitación", "límites", "segmentos", "perímetro exacto"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room_id":    { "type": "integer", "description": "ID de una habitación (opcional)." },
+          "level_name": { "type": "string",  "description": "Nivel para obtener todas sus habitaciones (opcional)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "create_ceiling_by_room",
+      "description": "Crea un techo (Ceiling) que sigue exactamente el contorno de una habitación. La habitación debe tener área > 0.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["techo", "ceiling", "por habitación", "room ceiling", "acabado interior"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room_id":           { "type": "integer", "description": "ID de la habitación." },
+          "ceiling_type_name": { "type": "string",  "description": "Tipo de techo (default: primero disponible)." },
+          "height_offset_mm":  { "type": "number",  "description": "Altura del techo sobre el nivel en mm (default: 2700)." }
+        },
+        "required": ["room_id"]
+      }
+    },
+    {
+      "name": "create_ceilings_from_rooms",
+      "description": "Crea techos (Ceilings) para todas las habitaciones de un nivel con área > 0. Similar a create_floors_from_rooms pero para techos.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["techos", "ceilings", "todas habitaciones", "bulk ceiling", "crear techos nivel"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "level_name":        { "type": "string", "description": "Nivel a procesar (default: el más bajo)." },
+          "ceiling_type_name": { "type": "string", "description": "Tipo de techo (default: primero disponible)." },
+          "height_offset_mm":  { "type": "number", "description": "Altura sobre el nivel en mm (default: 2700)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "set_level_room_bounding",
+      "description": "Fuerza 'Delimitación de habitación'=1 en todos los muros de un nivel. Úsalo antes de auto_create_rooms_from_walls o grid_create_rooms si los rooms no se crean correctamente.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["room bounding", "delimitación habitación", "muros", "rooms", "arreglar rooms"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "level_name": { "type": "string", "description": "Nivel a procesar (default: el más bajo)." }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "batch_assign_material",
+      "description": "Asigna el mismo material a múltiples elementos en una sola transacción. Más eficiente que llamar assign_material_to_element repetidamente.",
+      "category": "materials",
+      "risk": "medium",
+      "tags": ["material", "batch", "múltiples elementos", "pintar", "asignar material"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element_ids":   { "type": "array", "items": { "type": "number" }, "description": "IDs de los elementos." },
+          "material_id":   { "type": "number", "description": "ID del material." },
+          "material_name": { "type": "string", "description": "Nombre del material (fallback)." }
+        },
+        "required": ["element_ids"]
+      }
+    },
+    {
+      "name": "grid_create_rooms",
+      "description": "Crea habitaciones barriendo una cuadrícula de puntos UV en un nivel. Más robusto que auto_create_rooms_from_walls cuando las uniones de muros no están perfectamente resueltas. Elimina automáticamente los rooms con área=0.",
+      "category": "modeling",
+      "risk": "medium",
+      "tags": ["crear habitaciones", "rooms", "cuadrícula", "grid", "nivel 2", "rooms nivel"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "level_name":  { "type": "string", "description": "Nivel a procesar (default: el más bajo)." },
+          "step_mm":     { "type": "number", "description": "Paso de cuadrícula en mm (default: 800)." },
+          "margin_mm":   { "type": "number", "description": "Margen interior del bounding box en mm (default: 300)." },
+          "delete_zero": { "type": "boolean", "description": "Borrar rooms con área=0 (default: true)." }
+        },
+        "required": []
+      }
     }
   ]
 }

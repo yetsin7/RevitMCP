@@ -9,6 +9,12 @@ public static class SystemPrompts
 {
     private const string ViewRules =
         "\n\nVISTAS Y FOTOGRAFÍAS — REGLAS:\n" +
+        "Para ABRIR/MOSTRAR cualquier vista (3D, planta, sección, alzado): usa activate_view con " +
+        "view_name (ej: 'Vista 3D', 'Nivel 1', 'Nivel 2', 'Planimetría general') o view_id. " +
+        "Si no sabes el nombre exacto, llama list_views primero para obtener los nombres disponibles. " +
+        "El resultado 'queued' significa que la vista se abre de inmediato en Revit (<1 s); no hay que volver a llamar.\n" +
+        "Para VER el estado del modelo con capturas automáticas: usa capture_model_views. Devuelve " +
+        "imágenes desde 5 ángulos (SW, SE, NW, NE, top). Úsalo para inspeccionar el progreso.\n" +
         "Para crear una foto/perspectiva de cámara: usa create_camera_view con direction " +
         "(n, ne, e, se, s, sw, w, nw), name, display_style, height_m, distance_factor.\n" +
         "Para configurar opciones gráficas (estilo, sombras, fondo, luz): usa configure_view_graphics. " +

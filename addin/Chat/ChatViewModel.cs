@@ -101,6 +101,31 @@ public sealed class ChatViewModel : INotifyPropertyChanged
     }
 
     public string ActiveModelLabel => SelectedModel == "session-default" ? "sesión local" : SelectedModel;
+
+    // ── Token usage bars ────────────────────────────────────────────────────
+    private const double BarMaxPx = 48.0;
+
+    public bool ShowTokenBars =>
+        _selectedProvider.Provider is ChatProvider.ClaudeCli or ChatProvider.Anthropic;
+
+    public double DailyUsagePercent  => Math.Min(100, TokenUsageTracker.LatestDayTokens * 100.0 / TokenUsageTracker.DailyLimit);
+    public double WeeklyUsagePercent => Math.Min(100, TokenUsageTracker.WeekTokens      * 100.0 / TokenUsageTracker.WeeklyLimit);
+    public double DailyBarWidthPx    => DailyUsagePercent  * BarMaxPx / 100.0;
+    public double WeeklyBarWidthPx   => WeeklyUsagePercent * BarMaxPx / 100.0;
+
+    public string TokenUsageTooltip
+    {
+        get
+        {
+            var recent = TokenUsageTracker.LatestDayTokens;
+            var week   = TokenUsageTracker.WeekTokens;
+            return $"Uso reciente: {recent:N0} tokens\n" +
+                   $"Semana:       {week:N0} tokens\n" +
+                   $"Fuente: Claude Desktop (buddy-tokens.json)\n" +
+                   $"Límites: {TokenUsageTracker.DailyLimit / 1_000:N0}k diario · {TokenUsageTracker.WeeklyLimit / 1_000:N0}k semanal";
+        }
+    }
+
     public bool RequiresApiKey => SelectedProvider.RequiresApiKey;
     public bool HasApiKey => SelectedProvider.Provider switch
     {
@@ -108,6 +133,23 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         ChatProvider.OpenAiApi  => !string.IsNullOrWhiteSpace(_config.OpenAiApiKey),
         _ => true
     };
+
+    // ── Ajustes rápidos ─────────────────────────────────────────────────────
+    public string CliStatusText
+    {
+        get
+        {
+            var path = _config.ClaudeExePath;
+            if (string.IsNullOrWhiteSpace(path)) return "claude.exe: no configurado";
+            return System.IO.File.Exists(path) ? $"✓  {path}" : $"✗  {path}";
+        }
+    }
+    public bool CliIsValid => !string.IsNullOrWhiteSpace(_config.ClaudeExePath) &&
+                              System.IO.File.Exists(_config.ClaudeExePath);
+    public string ConfigFilePath => ChatConfig.GetConfigFilePath();
+    public string DataFolderPath => System.IO.Path.GetDirectoryName(ChatConfig.GetConfigFilePath()) ?? string.Empty;
+    public string TokenLimitsText =>
+        $"Diario: {TokenUsageTracker.DailyLimit / 1_000:N0} k · Semanal: {TokenUsageTracker.WeeklyLimit / 1_000:N0} k";
 
     public bool HasPendingToolApproval
     {
@@ -135,6 +177,7 @@ public sealed class ChatViewModel : INotifyPropertyChanged
 
     public void StartNewChat()
     {
+        SaveCurrentSession();
         _backend?.Reset();
         Messages.Clear();
         _executionMessage = null;
@@ -142,11 +185,27 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         Messages.Add(new ChatMessage(ChatRole.System, _welcomeMessage));
     }
 
-    public void ClearMessages()
+    /// <summary>Guarda los mensajes actuales en el historial del proyecto activo.</summary>
+    public void SaveCurrentSession() =>
+        ChatHistoryService.SaveSession(RevitProjectContext.CurrentDocumentPath, Messages);
+
+    /// <summary>Carga los mensajes de una sesión guardada, reemplazando la conversación actual.</summary>
+    public void RestoreSession(IReadOnlyList<SavedChatMessage> messages)
     {
+        _backend?.Reset();
         Messages.Clear();
         _executionMessage = null;
         HasPendingToolApproval = false;
+
+        foreach (var m in messages)
+        {
+            var role = m.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase)
+                ? ChatRole.Assistant
+                : ChatRole.User;
+            Messages.Add(new ChatMessage(role, m.Text));
+        }
+
+        Messages.Add(new ChatMessage(ChatRole.System, "↩ Sesión restaurada desde el historial."));
     }
 
     public Task ApproveToolAccessAsync(bool rememberForSession)
@@ -202,6 +261,14 @@ public sealed class ChatViewModel : INotifyPropertyChanged
             var result = await _backend.SendAsync(text, attachments).ConfigureAwait(true);
             _stopwatch.Stop();
             var elapsed = _stopwatch.Elapsed.TotalSeconds;
+
+            // Acumular tokens reales que reporta el CLI (input+cache+output).
+            // Fallback solo si el backend no reporta nada (Anthropic API directo sin usage).
+            var tokens = result.TokensConsumed > 0
+                ? result.TokensConsumed
+                : (text.Length + result.AssistantText.Length) / 4;
+            TokenUsageTracker.AddTokens(tokens);
+            NotifyTokenBars();
 
             // Actualizar texto de la tarjeta con el resumen final
             if (result.ExecutedTools.Count > 0)
@@ -286,6 +353,16 @@ public sealed class ChatViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(RequiresApiKey));
         OnPropertyChanged(nameof(HasApiKey));
         OnPropertyChanged(nameof(ActiveModelLabel));
+        OnPropertyChanged(nameof(ShowTokenBars));
+    }
+
+    private void NotifyTokenBars()
+    {
+        OnPropertyChanged(nameof(DailyUsagePercent));
+        OnPropertyChanged(nameof(WeeklyUsagePercent));
+        OnPropertyChanged(nameof(DailyBarWidthPx));
+        OnPropertyChanged(nameof(WeeklyBarWidthPx));
+        OnPropertyChanged(nameof(TokenUsageTooltip));
     }
 
     /// <summary>Añade una línea de traza a la tarjeta de ejecución activa.</summary>

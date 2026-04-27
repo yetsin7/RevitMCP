@@ -42,18 +42,24 @@ public sealed class ChatOrchestrator : IChatBackend, IProgressReporting
         _conversation.Add(new { role = "user", content = AttachmentPromptBuilder.Build(userMessage, attachments) });
         var toolsJson = ToolDefinitions.BuildJsonArray();
         var executedTools = new List<string>();
+        int totalTokens = 0;
 
         for (int iter = 0; iter < MaxToolIterations; iter++)
         {
             var response = await _client.SendAsync(SystemPrompts.Api, _conversation, toolsJson, cancel).ConfigureAwait(false);
             _conversation.Add(BuildAssistantMessage(response));
 
+            // Acumular tokens de uso de cada vuelta
+            if (response.TryGetProperty("usage", out var usage))
+                totalTokens += (usage.TryGetProperty("input_tokens",  out var i) ? i.GetInt32() : 0)
+                             + (usage.TryGetProperty("output_tokens", out var o) ? o.GetInt32() : 0);
+
             var stopReason = response.GetProperty("stop_reason").GetString();
             var content = response.GetProperty("content");
 
             if (stopReason != "tool_use")
             {
-                return new TurnResult(ExtractText(content), executedTools);
+                return new TurnResult(ExtractText(content), executedTools, totalTokens);
             }
 
             var toolResults = new List<object>();
@@ -74,7 +80,7 @@ public sealed class ChatOrchestrator : IChatBackend, IProgressReporting
             _conversation.Add(new { role = "user", content = toolResults });
         }
 
-        return new TurnResult("Se alcanzó el límite de iteraciones sin obtener respuesta final.", executedTools);
+        return new TurnResult("Se alcanzó el límite de iteraciones sin obtener respuesta final.", executedTools, totalTokens);
     }
 
     /// <summary>Despacha una meta-tool: search_tools y execute_tool tienen lógica diferente.</summary>
@@ -152,4 +158,4 @@ public sealed class ChatOrchestrator : IChatBackend, IProgressReporting
 }
 
 /// <summary>Resultado de una vuelta de chat.</summary>
-public sealed record TurnResult(string AssistantText, IReadOnlyList<string> ExecutedTools);
+public sealed record TurnResult(string AssistantText, IReadOnlyList<string> ExecutedTools, int TokensConsumed = 0);

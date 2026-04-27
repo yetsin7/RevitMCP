@@ -19,6 +19,7 @@ Thumbs.db
 ## Local config
 .env
 .env.local
+*.rvt
 
 ## Claude Code project state
 .claude/

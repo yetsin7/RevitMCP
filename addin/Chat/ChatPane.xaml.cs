@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace RevitMcp.AddIn.Chat;
@@ -13,6 +14,7 @@ namespace RevitMcp.AddIn.Chat;
 /// <summary>Coordina atajos, botones y adjuntos del panel de chat.</summary>
 public partial class ChatPane : UserControl
 {
+    private const int MaxAttachments = 10;
     private readonly ObservableCollection<ChatAttachment> _pendingAttachments = new();
 
     public ChatPane(ChatViewModel viewModel)
@@ -53,35 +55,93 @@ public partial class ChatPane : UserControl
         _pendingAttachments.Clear();
     }
 
-    /// <summary>Limpia el historial visible y los adjuntos pendientes.</summary>
-    private void ClearButton_Click(object sender, RoutedEventArgs e)
+    /// <summary>Carga el historial del proyecto activo y muestra el popup.</summary>
+    private void HistoryButton_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not ChatViewModel vm) return;
-        vm.ClearMessages();
-        _pendingAttachments.Clear();
+        var sessions = ChatHistoryService.GetSessionSummaries(RevitProjectContext.CurrentDocumentPath);
+        HistoryTitleLabel.Text = $"Historial — {RevitProjectContext.CurrentProjectName}";
+        HistorySessionList.ItemsSource = sessions;
+        HistoryEmptyState.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HistoryPopup.IsOpen = !HistoryPopup.IsOpen;
     }
 
-    /// <summary>Abre selector de archivos para imágenes y PDFs.</summary>
+    /// <summary>Guarda la sesión actual y restaura la sesión seleccionada desde el historial.</summary>
+    private void HistoryItemRestore_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ChatSessionSummary session } || DataContext is not ChatViewModel vm) return;
+        vm.SaveCurrentSession();
+        vm.RestoreSession(session.Messages);
+        _pendingAttachments.Clear();
+        HistoryPopup.IsOpen = false;
+    }
+
+    /// <summary>Abre selector de archivos para imágenes y PDFs (máx. 10 por mensaje).</summary>
     private void AttachButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_pendingAttachments.Count >= MaxAttachments)
+        {
+            MessageBox.Show($"Ya tienes {MaxAttachments} archivos adjuntos. Envía el mensaje primero.",
+                "Revit AI", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         var dialog = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = "Images and PDF|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.pdf"
+            Filter = "Todos los soportados|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.pdf;*.rfa;*.rvt;*.rte;*.rft" +
+                     "|Imágenes|*.png;*.jpg;*.jpeg;*.webp;*.bmp" +
+                     "|PDF|*.pdf" +
+                     "|Archivos Revit|*.rfa;*.rvt;*.rte;*.rft"
         };
         if (dialog.ShowDialog() != true) return;
 
+        int skipped = 0;
         foreach (var filePath in dialog.FileNames.Where(File.Exists))
         {
+            if (_pendingAttachments.Count >= MaxAttachments) { skipped++; continue; }
             if (_pendingAttachments.Any(x => x.FilePath.Equals(filePath, StringComparison.OrdinalIgnoreCase))) continue;
             _pendingAttachments.Add(new ChatAttachment(filePath, Path.GetFileName(filePath), Classify(filePath)));
         }
+
+        if (skipped > 0)
+            MessageBox.Show($"Se omitieron {skipped} archivo(s) — límite de {MaxAttachments} por mensaje.",
+                "Revit AI", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// <summary>Quita un adjunto individual de la bandeja del compositor.</summary>
     private void RemoveAttachmentButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ChatAttachment attachment }) _pendingAttachments.Remove(attachment);
+    }
+
+    /// <summary>Abre o cierra el popup de ajustes.</summary>
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+        => SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
+
+    /// <summary>Abre el archivo config.json en el editor predeterminado.</summary>
+    private void OpenConfigFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ChatViewModel vm) return;
+        var path = vm.ConfigFilePath;
+        if (!System.IO.File.Exists(path))
+        {
+            MessageBox.Show($"El archivo no existe todavía:\n{path}\n\nEnvía un mensaje primero para generarlo.",
+                "Revit AI", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        SettingsPopup.IsOpen = false;
+    }
+
+    /// <summary>Abre la carpeta de datos de Revit AI en el Explorador.</summary>
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ChatViewModel vm) return;
+        var folder = vm.DataFolderPath;
+        if (!System.IO.Directory.Exists(folder))
+            System.IO.Directory.CreateDirectory(folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+        SettingsPopup.IsOpen = false;
     }
 
     /// <summary>Abre o cierra el popup del selector de proveedores.</summary>
@@ -107,6 +167,16 @@ public partial class ChatPane : UserControl
     private void ExecutionChevron_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ChatMessage msg }) msg.IsCollapsed = !msg.IsCollapsed;
+    }
+
+    /// <summary>Expande/colapsa la tarjeta de ejecución al hacer clic en cualquier parte de ella.</summary>
+    private void ExecutionCard_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ChatMessage msg } && msg.IsExecutionMessage)
+        {
+            msg.IsCollapsed = !msg.IsCollapsed;
+            e.Handled = true;
+        }
     }
 
     /// <summary>Copia el contenido de una burbuja desde su icono dedicado.</summary>
@@ -167,9 +237,13 @@ public partial class ChatPane : UserControl
 
     /// <summary>Clasifica el archivo según su extensión.</summary>
     private static ChatAttachmentKind Classify(string path) =>
-        Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase)
-            ? ChatAttachmentKind.Pdf
-            : ChatAttachmentKind.Image;
+        Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".pdf"                     => ChatAttachmentKind.Pdf,
+            ".rfa" or ".rvt"
+                or ".rte" or ".rft"   => ChatAttachmentKind.RevitFile,
+            _                          => ChatAttachmentKind.Image
+        };
 
     /// <summary>Resuelve si una opción pertenece a Claude o a OpenAI.</summary>
     private static ChatProvider ProviderOptionKind(ChatProviderOption option) =>
@@ -192,6 +266,30 @@ public partial class ChatPane : UserControl
         if (useOpenAi) psi.ArgumentList.Add("login");
         else { psi.ArgumentList.Add("auth"); psi.ArgumentList.Add("login"); }
         Process.Start(psi);
+    }
+}
+
+/// <summary>Convierte un porcentaje (0-100) a un Brush de color para las barras de tokens.</summary>
+public sealed class TokenUsageColorConverter : IValueConverter
+{
+    private static readonly SolidColorBrush Green = Frozen(0x22, 0xC5, 0x5E);
+    private static readonly SolidColorBrush Amber = Frozen(0xF5, 0x9E, 0x0B);
+    private static readonly SolidColorBrush Red   = Frozen(0xEF, 0x44, 0x44);
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var pct = value is double d ? d : 0.0;
+        return pct > 80 ? Red : pct > 50 ? Amber : Green;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotImplementedException();
+
+    private static SolidColorBrush Frozen(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
     }
 }
 

@@ -10,6 +10,7 @@
     <UserControl.Resources>
 
         <local:BoolToVisibilityConverter x:Key="BoolVis"/>
+        <local:TokenUsageColorConverter x:Key="TokenColorConv"/>
 
         <!-- Botón icono fantasma -->
         <Style x:Key="GhostButton" TargetType="Button">
@@ -158,6 +159,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- Título con indicador de conexión -->
@@ -242,12 +244,151 @@
                                FontWeight="Light" Margin="0,-1,0,0"/>
                 </Button>
 
-                <!-- Limpiar -->
-                <Button Grid.Column="3" Click="ClearButton_Click"
-                        Style="{StaticResource GhostButton}"
-                        Width="30" Height="30" ToolTip="Limpiar chat">
-                    <TextBlock Text="×" FontSize="17" Foreground="#6B7280"/>
-                </Button>
+                <!-- Historial del proyecto -->
+                <Grid Grid.Column="3">
+                    <Button x:Name="HistoryButton" Click="HistoryButton_Click"
+                            Style="{StaticResource GhostButton}"
+                            Width="30" Height="30" ToolTip="Historial de este proyecto">
+                        <Viewbox Width="13" Height="13">
+                            <Path Data="M12,1A11,11,0,0,0,1,12A11,11,0,0,0,12,23A11,11,0,0,0,23,12A11,11,0,0,0,12,1ZM12,21A9,9,0,0,1,3,12A9,9,0,0,1,12,3A9,9,0,0,1,21,12A9,9,0,0,1,12,21ZM12.5,7H11V13L16.25,16.15L17,14.92L12.5,12.25V7Z"
+                                  Fill="#6B7280"/>
+                        </Viewbox>
+                    </Button>
+
+                    <Popup x:Name="HistoryPopup" StaysOpen="False" AllowsTransparency="False"
+                           Placement="Bottom" HorizontalOffset="-250"
+                           PlacementTarget="{Binding ElementName=HistoryButton}">
+                        <Border Background="#FFFFFF" BorderBrush="#D1D5DB" BorderThickness="1"
+                                Margin="0,2,0,0" MinWidth="280" MaxWidth="340">
+                            <StackPanel>
+                                <!-- Encabezado con nombre del proyecto -->
+                                <Border Padding="12,8" BorderBrush="#F3F4F6" BorderThickness="0,0,0,1">
+                                    <TextBlock x:Name="HistoryTitleLabel"
+                                               Text="Historial" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="#374151"/>
+                                </Border>
+
+                                <!-- Lista de sesiones -->
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="HistorySessionList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Tag="{Binding}" Click="HistoryItemRestore_Click"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Background="Transparent" BorderThickness="0"
+                                                        Cursor="Hand">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="SessionBd"
+                                                                    Background="Transparent"
+                                                                    Padding="12,8"
+                                                                    BorderBrush="#F3F4F6"
+                                                                    BorderThickness="0,0,0,1">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding StartedAtDisplay}"
+                                                                               FontSize="10" Foreground="#9CA3AF"/>
+                                                                    <TextBlock Text="{Binding Preview}"
+                                                                               FontSize="12" Foreground="#374151"
+                                                                               TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="SessionBd" Property="Background" Value="#F3F4F6"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <!-- Estado vacío -->
+                                <TextBlock x:Name="HistoryEmptyState"
+                                           Text="Sin historial para este proyecto."
+                                           Padding="12,16" FontSize="12" Foreground="#9CA3AF"
+                                           HorizontalAlignment="Center"
+                                           Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <!-- Ajustes -->
+                <Grid Grid.Column="4">
+                    <Button x:Name="SettingsButton" Click="SettingsButton_Click"
+                            Style="{StaticResource GhostButton}"
+                            Width="30" Height="30" ToolTip="Ajustes de Revit AI">
+                        <Viewbox Width="13" Height="13">
+                            <Path Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
+                                  Fill="#6B7280"/>
+                        </Viewbox>
+                    </Button>
+
+                    <Popup x:Name="SettingsPopup" StaysOpen="False" AllowsTransparency="False"
+                           Placement="Bottom" HorizontalOffset="-230"
+                           PlacementTarget="{Binding ElementName=SettingsButton}">
+                        <Border Background="#FFFFFF" BorderBrush="#D1D5DB" BorderThickness="1"
+                                Margin="0,2,0,0" MinWidth="280">
+                            <StackPanel>
+                                <!-- Encabezado -->
+                                <Border Padding="12,8" BorderBrush="#F3F4F6" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Ajustes de Revit AI" FontSize="12"
+                                               FontWeight="SemiBold" Foreground="#374151"/>
+                                </Border>
+
+                                <!-- Estado del CLI -->
+                                <Border Padding="12,10" BorderBrush="#F3F4F6" BorderThickness="0,0,0,1">
+                                    <StackPanel>
+                                        <TextBlock Text="Claude CLI" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="#9CA3AF" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="#EF4444"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding CliIsValid}" Value="True">
+                                                                <Setter Property="Fill" Value="#22C55E"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{Binding CliStatusText}"
+                                                       FontSize="11" Foreground="#374151"
+                                                       TextWrapping="Wrap" MaxWidth="230"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Límites de tokens -->
+                                <Border Padding="12,10" BorderBrush="#F3F4F6" BorderThickness="0,0,0,1">
+                                    <StackPanel>
+                                        <TextBlock Text="Límites de uso" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="#9CA3AF" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{Binding TokenLimitsText}"
+                                                   FontSize="11" Foreground="#374151"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Accesos a archivos -->
+                                <StackPanel Margin="12,8">
+                                    <Button Content="Abrir config.json" Click="OpenConfigFile_Click"
+                                            HorizontalAlignment="Stretch" Cursor="Hand"
+                                            Style="{StaticResource ApprovalButton}"
+                                            Margin="0,0,0,6"/>
+                                    <Button Content="Abrir carpeta de datos" Click="OpenDataFolder_Click"
+                                            HorizontalAlignment="Stretch" Cursor="Hand"
+                                            Style="{StaticResource ApprovalButton}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
             </Grid>
         </Border>
 
@@ -302,7 +443,8 @@
                             <Border Visibility="{Binding IsExecutionMessage, Converter={StaticResource BoolVis}}"
                                     HorizontalAlignment="Left" MinWidth="200" MaxWidth="280"
                                     Background="#FAFAFA" BorderBrush="#E0E2E8" BorderThickness="1"
-                                    CornerRadius="12" Padding="12,8" Margin="0,0,0,2">
+                                    CornerRadius="12" Padding="12,8" Margin="0,0,0,2"
+                                    MouseLeftButtonDown="ExecutionCard_Click" Cursor="Hand">
                                 <StackPanel>
                                     <!-- Header de la tarjeta -->
                                     <Grid>
@@ -402,7 +544,7 @@
 
                 <!-- Caja de escritura -->
                 <Border Background="#F7F8FA" BorderBrush="#E0E2E8"
-                        BorderThickness="1" CornerRadius="20"
+                        BorderThickness="1" CornerRadius="10"
                         Padding="14,10,10,10">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -418,9 +560,25 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#E0E2E8" CornerRadius="10"
-                                            Padding="8,3" Margin="0,0,6,6">
+                                    <Border CornerRadius="10" Padding="8,3" Margin="0,0,6,6">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#E0E2E8"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRevitFile}" Value="True">
+                                                        <Setter Property="Background" Value="#DBEAFE"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
                                         <StackPanel Orientation="Horizontal">
+                                            <!-- Badge azul solo para archivos Revit -->
+                                            <Border CornerRadius="4" Background="#1D4ED8"
+                                                    Padding="3,1" Margin="0,0,5,0"
+                                                    Visibility="{Binding IsRevitFile, Converter={StaticResource BoolVis}}">
+                                                <TextBlock Text="RVT" FontSize="8" FontWeight="Bold"
+                                                           Foreground="White" VerticalAlignment="Center"/>
+                                            </Border>
                                             <TextBlock Text="{Binding DisplayName}"
                                                        Foreground="#374151" FontSize="11"/>
                                             <Button Content="×" Tag="{Binding}"
@@ -433,43 +591,29 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- Campo de texto -->
-                        <TextBox Grid.Row="1" x:Name="InputBox"
-                                 Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource ComposerBox}"
-                                 FontSize="13" MinHeight="20" MaxHeight="110"
-                                 TextWrapping="Wrap" AcceptsReturn="False"
-                                 KeyDown="InputBox_KeyDown"
-                                 Margin="0,0,0,10"/>
-
-                        <!-- Barra de acciones -->
-                        <Grid Grid.Row="2">
+                        <!-- Campo de texto + botón enviar (misma fila) -->
+                        <Grid Grid.Row="1" Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- Adjuntar -->
-                            <Button Grid.Column="0" Click="AttachButton_Click"
-                                    Style="{StaticResource GhostButton}"
-                                    Width="28" Height="28" ToolTip="Adjuntar imagen o PDF">
-                                <TextBlock Text="📎" FontSize="13" Margin="0,1,0,0"/>
-                            </Button>
+                            <!-- Borde visible del área de escritura -->
+                            <Border Grid.Column="0"
+                                    BorderBrush="#D1D5DB" BorderThickness="1"
+                                    CornerRadius="8" Background="White"
+                                    Padding="10,6,10,6" Margin="0,0,8,0">
+                                <TextBox x:Name="InputBox"
+                                         Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource ComposerBox}"
+                                         FontSize="13" MinHeight="20" MaxHeight="110"
+                                         TextWrapping="Wrap" AcceptsReturn="False"
+                                         KeyDown="InputBox_KeyDown"/>
+                            </Border>
 
-                            <!-- Espaciador -->
-                            <Border Grid.Column="1"/>
-
-                            <!-- Chip modelo -->
-                            <Button Grid.Column="2" Style="{StaticResource ChipButton}"
-                                    Margin="0,0,8,0" Height="26" IsEnabled="False">
-                                <TextBlock Text="{Binding SelectedModel}"
-                                           FontSize="11" Foreground="#374151"/>
-                            </Button>
-
-                            <!-- Enviar -->
-                            <Button Grid.Column="3" Width="34" Height="34"
+                            <!-- Botón enviar alineado arriba -->
+                            <Button Grid.Column="1" Width="34" Height="34"
+                                    VerticalAlignment="Top"
                                     Click="SendButton_Click" Cursor="Hand">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
@@ -490,8 +634,66 @@
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Button.Template>
-                                <TextBlock Text="→" FontSize="16" Foreground="White"
-                                           FontWeight="Bold" Margin="1,0,0,0"/>
+                                <Path Data="M2,21L23,12L2,3L2,10L17,12L2,14Z"
+                                      Fill="White" Stretch="Uniform"
+                                      Width="15" Height="13"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- Barra inferior: adjuntar, barras de tokens y chip de modelo -->
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Adjuntar -->
+                            <Button Grid.Column="0" Click="AttachButton_Click"
+                                    Style="{StaticResource GhostButton}"
+                                    Width="28" Height="28" ToolTip="Adjuntar imagen o PDF (máx. 10)">
+                                <Viewbox Width="15" Height="15">
+                                    <Path Data="M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z"
+                                          Fill="#6B7280"/>
+                                </Viewbox>
+                            </Button>
+
+                            <!-- Barras de uso de tokens (solo para proveedores Claude) -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                        VerticalAlignment="Center" Margin="6,0,0,0"
+                                        Visibility="{Binding ShowTokenBars, Converter={StaticResource BoolVis}}"
+                                        ToolTip="{Binding TokenUsageTooltip}">
+                                <!-- Barra diaria -->
+                                <StackPanel Orientation="Vertical" Margin="0,0,6,0">
+                                    <TextBlock Text="Hoy" FontSize="8" Foreground="#9CA3AF" Margin="0,0,0,1"/>
+                                    <Grid Width="48" Height="5">
+                                        <Border Background="#E5E7EB" CornerRadius="2"/>
+                                        <Border CornerRadius="2" HorizontalAlignment="Left"
+                                                Width="{Binding DailyBarWidthPx}"
+                                                Background="{Binding DailyUsagePercent, Converter={StaticResource TokenColorConv}}"/>
+                                    </Grid>
+                                </StackPanel>
+                                <!-- Barra semanal -->
+                                <StackPanel Orientation="Vertical">
+                                    <TextBlock Text="Sem" FontSize="8" Foreground="#9CA3AF" Margin="0,0,0,1"/>
+                                    <Grid Width="48" Height="5">
+                                        <Border Background="#E5E7EB" CornerRadius="2"/>
+                                        <Border CornerRadius="2" HorizontalAlignment="Left"
+                                                Width="{Binding WeeklyBarWidthPx}"
+                                                Background="{Binding WeeklyUsagePercent, Converter={StaticResource TokenColorConv}}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Espaciador -->
+                            <Border Grid.Column="2"/>
+
+                            <!-- Chip modelo -->
+                            <Button Grid.Column="3" Style="{StaticResource ChipButton}"
+                                    Height="26" IsEnabled="False">
+                                <TextBlock Text="{Binding SelectedModel}"
+                                           FontSize="11" Foreground="#374151"/>
                             </Button>
                         </Grid>
                     </Grid>

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text;
 using UglyToad.PdfPig;
 
@@ -14,28 +15,56 @@ public static class AttachmentPromptBuilder
         if (attachments is null || attachments.Count == 0) return userMessage;
 
         var sb = new StringBuilder(userMessage.Trim());
-        sb.AppendLine();
-        sb.AppendLine();
-        sb.AppendLine("Adjuntos del usuario:");
 
-        foreach (var attachment in attachments)
+        var mediaFiles  = attachments.Where(a => a.Kind is ChatAttachmentKind.Image or ChatAttachmentKind.Pdf).ToList();
+        var revitFiles  = attachments.Where(a => a.Kind == ChatAttachmentKind.RevitFile).ToList();
+
+        if (mediaFiles.Count > 0)
         {
-            sb.AppendLine($"- {attachment.DisplayName} ({attachment.Kind})");
-            sb.AppendLine($"  Ruta: {attachment.FilePath}");
-
-            if (attachment.Kind == ChatAttachmentKind.Pdf)
+            sb.AppendLine(); sb.AppendLine();
+            sb.AppendLine("Archivos adjuntos:");
+            foreach (var a in mediaFiles)
             {
-                var excerpt = TryExtractPdfText(attachment.FilePath);
-                if (!string.IsNullOrWhiteSpace(excerpt))
+                sb.AppendLine($"- {a.DisplayName}  (ruta: {a.FilePath})");
+                if (a.Kind == ChatAttachmentKind.Pdf)
                 {
-                    sb.AppendLine("  Extracto PDF:");
-                    sb.AppendLine(excerpt);
+                    var excerpt = TryExtractPdfText(a.FilePath);
+                    if (!string.IsNullOrWhiteSpace(excerpt))
+                    {
+                        sb.AppendLine("  Extracto PDF:");
+                        sb.AppendLine(excerpt);
+                    }
+                }
+                else
+                {
+                    sb.AppendLine("  (imagen de referencia visual)");
                 }
             }
-            else
+        }
+
+        if (revitFiles.Count > 0)
+        {
+            sb.AppendLine(); sb.AppendLine();
+            sb.AppendLine("Archivos Revit adjuntos por el usuario:");
+            foreach (var a in revitFiles)
             {
-                sb.AppendLine("  Imagen de referencia adjunta por el usuario.");
+                var ext = Path.GetExtension(a.FilePath).ToLowerInvariant();
+                var tipo = ext switch
+                {
+                    ".rfa" => "Familia de Revit (.rfa)",
+                    ".rvt" => "Proyecto de Revit (.rvt)",
+                    ".rte" => "Plantilla de Revit (.rte)",
+                    ".rft" => "Plantilla de familia (.rft)",
+                    _      => $"Archivo Revit ({ext})"
+                };
+                sb.AppendLine($"- {a.DisplayName}");
+                sb.AppendLine($"  Tipo: {tipo}");
+                sb.AppendLine($"  Ruta: {a.FilePath}");
             }
+            sb.AppendLine();
+            sb.AppendLine("Pregunta al usuario qué desea hacer con este archivo Revit: " +
+                          "opciones típicas son cargarlo en la vista activa, abrirlo en Revit, " +
+                          "insertarlo en el proyecto, u otra acción que el usuario indique.");
         }
 
         return sb.ToString().Trim();
