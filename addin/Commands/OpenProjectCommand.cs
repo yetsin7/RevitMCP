@@ -74,6 +74,18 @@ public sealed class OpenProjectCommand : IRevitCommand
 
     private static object OpenFile(UIApplication application, string path)
     {
+        var normalizedPath = Path.GetFullPath(path);
+        var alreadyOpen = application.Application.Documents
+            .Cast<Autodesk.Revit.DB.Document>()
+            .FirstOrDefault(doc => !string.IsNullOrWhiteSpace(doc.PathName)
+                && string.Equals(Path.GetFullPath(doc.PathName), normalizedPath, StringComparison.OrdinalIgnoreCase));
+
+        if (alreadyOpen is not null)
+        {
+            var payload = JsonSerializer.SerializeToElement(new { path = normalizedPath });
+            return new ActivateOpenDocumentCommand().Execute(application, payload);
+        }
+
         var uiDoc = application.OpenAndActivateDocument(path);
         return new
         {

@@ -6,8 +6,9 @@ using RevitMcp.AddIn.Dispatching;
 namespace RevitMcp.AddIn.Commands;
 
 /// <summary>
-/// Crea una nota de texto en la vista activa, en el punto indicado (mm).
+/// Crea una nota de texto en una vista, en el punto indicado (mm).
 /// Usa el primer TextNoteType disponible.
+/// view_id es opcional; si se omite usa la vista activa.
 /// </summary>
 public sealed class CreateTextNoteCommand : IRevitCommand
 {
@@ -20,6 +21,7 @@ public sealed class CreateTextNoteCommand : IRevitCommand
         var uiDoc = application.ActiveUIDocument
             ?? throw new InvalidOperationException("No active document.");
         var doc = uiDoc.Document;
+        var view = ResolveTargetView(doc, uiDoc, arguments);
 
         var x = arguments.GetProperty("x_mm").GetDouble() / MillimetersPerFoot;
         var y = arguments.GetProperty("y_mm").GetDouble() / MillimetersPerFoot;
@@ -33,10 +35,29 @@ public sealed class CreateTextNoteCommand : IRevitCommand
         {
             tx.Start();
             var options = new TextNoteOptions(textType.Id) { HorizontalAlignment = HorizontalTextAlignment.Left };
-            note = TextNote.Create(doc, uiDoc.ActiveView.Id, new XYZ(x, y, 0), text, options);
+            note = TextNote.Create(doc, view.Id, new XYZ(x, y, 0), text, options);
             tx.Commit();
         }
 
-        return new { status = "created", text_note_id = note.Id.Value };
+        return new
+        {
+            status = "created",
+            view_id = view.Id.Value,
+            view_name = view.Name,
+            text_note_id = note.Id.Value
+        };
+    }
+
+    private static View ResolveTargetView(Document doc, UIDocument uiDoc, JsonElement arguments)
+    {
+        if (arguments.TryGetProperty("view_id", out var viewIdProp)
+            && viewIdProp.ValueKind is JsonValueKind.Number)
+        {
+            var viewId = new ElementId(viewIdProp.GetInt64());
+            return doc.GetElement(viewId) as View
+                ?? throw new InvalidOperationException($"view_id {viewIdProp.GetInt64()} no corresponde a una vista.");
+        }
+
+        return uiDoc.ActiveView ?? throw new InvalidOperationException("No active view.");
     }
 }

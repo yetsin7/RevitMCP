@@ -6,10 +6,11 @@ using RevitMcp.AddIn.Dispatching;
 namespace RevitMcp.AddIn.Commands;
 
 /// <summary>
-/// Devuelve elementos visibles de la vista activa para que la IA pueda
+/// Devuelve elementos visibles de una vista para que la IA pueda
 /// actuar sobre "la pantalla actual" sin depender solo de la selección.
 /// Permite filtrar por categoría y limitar resultados para evitar
 /// respuestas enormes cuando la vista tiene muchos elementos.
+/// view_id es opcional; si se omite usa la vista activa.
 /// </summary>
 public sealed class GetActiveViewElementsCommand : IRevitCommand
 {
@@ -20,7 +21,7 @@ public sealed class GetActiveViewElementsCommand : IRevitCommand
         var uiDoc = application.ActiveUIDocument
             ?? throw new InvalidOperationException("No active document.");
         var doc = uiDoc.Document;
-        var view = uiDoc.ActiveView ?? throw new InvalidOperationException("No active view.");
+        var view = ResolveTargetView(doc, uiDoc, arguments);
 
         var category = arguments.TryGetProperty("category", out var c)
             ? c.GetString() ?? string.Empty
@@ -56,6 +57,19 @@ public sealed class GetActiveViewElementsCommand : IRevitCommand
             count = elements.Count,
             elements
         };
+    }
+
+    private static View ResolveTargetView(Document doc, UIDocument uiDoc, JsonElement arguments)
+    {
+        if (arguments.TryGetProperty("view_id", out var viewIdProp)
+            && viewIdProp.ValueKind is JsonValueKind.Number)
+        {
+            var viewId = new ElementId(viewIdProp.GetInt64());
+            return doc.GetElement(viewId) as View
+                ?? throw new InvalidOperationException($"view_id {viewIdProp.GetInt64()} no corresponde a una vista.");
+        }
+
+        return uiDoc.ActiveView ?? throw new InvalidOperationException("No active view.");
     }
 
     /// <summary>

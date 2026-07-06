@@ -1,6 +1,7 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using RevitMcp.AddIn;
 
 namespace RevitMcp.AddIn.UI;
 
@@ -13,6 +14,12 @@ namespace RevitMcp.AddIn.UI;
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class StatusCommand : IExternalCommand
 {
-    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
-        Result.Succeeded;
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        var ok = RevitMcpApplication.RestartBridge();
+        TaskDialog.Show("Revit MCP", ok
+            ? "Bridge MCP activo en http://127.0.0.1:8765."
+            : "No se pudo reiniciar el bridge MCP. Revisa si el puerto 8765 esta ocupado.");
+        return Result.Succeeded;
+    }
 }

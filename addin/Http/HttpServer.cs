@@ -33,6 +33,16 @@ public sealed class HttpServer
         _listener.Prefixes.Add($"http://127.0.0.1:{_port}/");
     }
 
+    public bool IsListening
+    {
+        get
+        {
+            try { return _listener.IsListening; }
+            catch (ObjectDisposedException) { return false; }
+            catch (HttpListenerException) { return false; }
+        }
+    }
+
     /// <summary>Arranca el listener y la hebra que acepta conexiones.</summary>
     public void Start()
     {

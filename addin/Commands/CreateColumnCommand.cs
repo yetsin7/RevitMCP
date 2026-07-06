@@ -45,8 +45,6 @@ public sealed class CreateColumnCommand : IRevitCommand
         if (symbol is null)
             throw new InvalidOperationException($"No column family type found{(typeName != null ? $" matching '{typeName}'" : "")}.");
 
-        if (!symbol.IsActive) symbol.Activate(); doc.Regenerate();
-
         // Nivel base
         Level? baseLevel = null;
         if (arguments.TryGetProperty("base_level_id", out var blp))
@@ -76,6 +74,12 @@ public sealed class CreateColumnCommand : IRevitCommand
 
         using var tx = new Transaction(doc, "MCP — Create Columns");
         tx.Start();
+
+        if (!symbol.IsActive)
+        {
+            symbol.Activate();
+            doc.Regenerate();
+        }
 
         foreach (var pt in pts)
         {

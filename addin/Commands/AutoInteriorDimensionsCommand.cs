@@ -7,12 +7,13 @@ using RevitMcp.AddIn.Dispatching;
 namespace RevitMcp.AddIn.Commands;
 
 /// <summary>
-/// Crea cotas interiores para cada habitación en la vista activa.
+/// Crea cotas interiores para cada habitación en una vista.
 /// Para cada Room, proyecta líneas de cota a través del centro de la
 /// habitación en dirección X e Y, referenciando las caras de los muros
 /// de su contorno. Produce dimensiones de luz interior por habitación.
 ///
 /// Parámetros:
+///   view_id    (int, opcional)    — vista donde crear las cotas.
 ///   level_name (string, opcional) — filtrar habitaciones por nivel.
 /// </summary>
 public sealed class AutoInteriorDimensionsCommand : IRevitCommand
@@ -26,10 +27,10 @@ public sealed class AutoInteriorDimensionsCommand : IRevitCommand
         var uiDoc = application.ActiveUIDocument
             ?? throw new InvalidOperationException("No active document.");
         var doc   = uiDoc.Document;
-        var view  = uiDoc.ActiveView;
+        var view  = ResolveTargetView(doc, uiDoc, arguments);
 
         if (!view.CanBePrinted)
-            throw new InvalidOperationException("La vista activa no acepta cotas.");
+            throw new InvalidOperationException("La vista destino no acepta cotas.");
 
         var levelName = arguments.TryGetProperty("level_name", out var lvl) ? lvl.GetString() : null;
 
@@ -120,11 +121,26 @@ public sealed class AutoInteriorDimensionsCommand : IRevitCommand
         return new
         {
             status        = "done",
+            view_id       = view.Id.Value,
+            view_name     = view.Name,
             rooms_processed = rooms.Count,
             created_count = created.Count,
             dimension_ids = created,
             warnings      = warnings.Count > 0 ? warnings : null
         };
+    }
+
+    private static View ResolveTargetView(Document doc, UIDocument uiDoc, JsonElement arguments)
+    {
+        if (arguments.TryGetProperty("view_id", out var viewIdProp)
+            && viewIdProp.ValueKind is JsonValueKind.Number)
+        {
+            var viewId = new ElementId(viewIdProp.GetInt64());
+            return doc.GetElement(viewId) as View
+                ?? throw new InvalidOperationException($"view_id {viewIdProp.GetInt64()} no corresponde a una vista.");
+        }
+
+        return uiDoc.ActiveView ?? throw new InvalidOperationException("No active view.");
     }
 
     private static void TryCreate(Document doc, View view, ReferenceArray refs,

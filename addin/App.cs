@@ -26,6 +26,7 @@ public sealed class RevitMcpApplication : IExternalApplication
 
     private HttpServer? _httpServer;
     private CommandDispatcher? _dispatcher;
+    private static RevitMcpApplication? _current;
     private static Autodesk.Revit.DB.Document? _lastActiveDoc;
 
     // true mientras OnIdling ejecuta creación de habitaciones — permite auto-cerrar diálogos
@@ -45,6 +46,7 @@ public sealed class RevitMcpApplication : IExternalApplication
     {
         try
         {
+            _current = this;
             var registry = new CommandRegistry();
             RegisterBuiltInCommands(registry);
 
@@ -209,11 +211,17 @@ public sealed class RevitMcpApplication : IExternalApplication
         }
 
         _dispatcher = null;
+        if (ReferenceEquals(_current, this)) _current = null;
 
         // Eliminar imágenes exportadas por MCP durante esta sesión
         Commands.ModelChangeTracker.CleanupAll();
 
         return Result.Succeeded;
+    }
+
+    public static bool RestartBridge()
+    {
+        return _current?.RestartHttpServer() == true;
     }
 
     /// <summary>
@@ -253,6 +261,7 @@ public sealed class RevitMcpApplication : IExternalApplication
     private static void OnIdling(object? sender, IdlingEventArgs e)
     {
         if (sender is not UIApplication uiApp) return;
+        _current?.EnsureHttpServerRunning();
 
         if (uiApp.ActiveUIDocument?.Document is { } activeDoc)
         {
@@ -321,6 +330,30 @@ public sealed class RevitMcpApplication : IExternalApplication
             _isIdlingCreatingRooms = true;
             try { ExecutePendingRoomCreation(doc, uidoc); }
             finally { _isIdlingCreatingRooms = false; }
+        }
+    }
+
+    private void EnsureHttpServerRunning()
+    {
+        if (_httpServer?.IsListening == true) return;
+        RestartHttpServer();
+    }
+
+    private bool RestartHttpServer()
+    {
+        if (_dispatcher is null) return false;
+
+        try { _httpServer?.Stop(); } catch { /* best effort */ }
+
+        try
+        {
+            _httpServer = new HttpServer(DefaultPort, _dispatcher);
+            _httpServer.Start();
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -442,6 +475,8 @@ public sealed class RevitMcpApplication : IExternalApplication
     private static void RegisterBuiltInCommands(CommandRegistry registry)
     {
         registry.Register(new PingCommand());
+        registry.Register(new ListOpenDocumentsCommand());
+        registry.Register(new ActivateOpenDocumentCommand());
         registry.Register(new ListTemplatesCommand());
         registry.Register(new ListLevelsCommand());
         registry.Register(new CreateLevelCommand());

@@ -6,9 +6,10 @@ using RevitMcp.AddIn.Dispatching;
 namespace RevitMcp.AddIn.Commands;
 
 /// <summary>
-/// Crea una cota en la vista activa entre dos o más elementos.
+/// Crea una cota en una vista entre dos o más elementos.
 /// Soporta dimension_type: aligned (defecto), horizontal, vertical.
 /// offset_mm controla la separación de la línea de cota respecto a los elementos.
+/// view_id es opcional; si se omite usa la vista activa.
 /// </summary>
 public sealed class CreateDimensionCommand : IRevitCommand
 {
@@ -21,11 +22,11 @@ public sealed class CreateDimensionCommand : IRevitCommand
         var uiDoc = application.ActiveUIDocument
             ?? throw new InvalidOperationException("No active document.");
         var doc = uiDoc.Document;
-        var view = uiDoc.ActiveView;
+        var view = ResolveTargetView(doc, uiDoc, arguments);
 
         if (!view.CanBePrinted)
             throw new InvalidOperationException(
-                "La vista activa no acepta cotas. Cambia a una vista de planta, corte o alzado.");
+                "La vista destino no acepta cotas. Usa planta, corte o alzado.");
 
         var ids = arguments.GetProperty("element_ids").EnumerateArray()
             .Select(e => new ElementId(e.GetInt64())).ToList();
@@ -94,10 +95,25 @@ public sealed class CreateDimensionCommand : IRevitCommand
         return new
         {
             status = "created",
+            view_id = view.Id.Value,
+            view_name = view.Name,
             dimension_id = dimension.Id.Value,
             value_mm = dimension.Value * MmPerFoot,
             warnings = errors.Count > 0 ? errors : null
         };
+    }
+
+    private static View ResolveTargetView(Document doc, UIDocument uiDoc, JsonElement arguments)
+    {
+        if (arguments.TryGetProperty("view_id", out var viewIdProp)
+            && viewIdProp.ValueKind is JsonValueKind.Number)
+        {
+            var viewId = new ElementId(viewIdProp.GetInt64());
+            return doc.GetElement(viewId) as View
+                ?? throw new InvalidOperationException($"view_id {viewIdProp.GetInt64()} no corresponde a una vista.");
+        }
+
+        return uiDoc.ActiveView ?? throw new InvalidOperationException("No active view.");
     }
 
     // ── Construcción de la línea de cota ────────────────────────────────────

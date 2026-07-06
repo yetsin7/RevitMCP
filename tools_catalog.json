@@ -78,6 +78,31 @@
       "input_schema": { "type": "object", "properties": { "path": { "type": "string", "description": "Ruta completa al .rvt O nombre parcial del archivo (ej: 'CasaMCP')" } }, "required": ["path"] }
     },
     {
+      "name": "list_open_documents",
+      "description": "Lista todos los documentos abiertos en la sesión actual de Revit e indica cuál está activo. Útil para no modificar accidentalmente otro proyecto.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["documentos abiertos", "open documents", "active document", "proyectos abiertos", "documento activo", "seguro"],
+      "input_schema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "activate_open_document",
+      "description": "Activa un documento que ya está abierto en Revit por ruta, título o nombre parcial, sin abrir otro archivo. Usa list_open_documents para ver candidatos.",
+      "category": "project",
+      "risk": "low",
+      "tags": ["activar documento", "switch document", "cambiar proyecto activo", "documento abierto", "focus project", "evitar tocar otro proyecto"],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path":      { "type": "string", "description": "Ruta completa del documento abierto." },
+          "title":     { "type": "string", "description": "Título exacto o parcial del documento abierto." },
+          "name":      { "type": "string", "description": "Nombre parcial alternativo del documento abierto." },
+          "view_name": { "type": "string", "description": "Vista a activar dentro del documento (opcional)." }
+        },
+        "required": []
+      }
+    },
+    {
       "name": "list_recent_projects",
       "description": "Lista los proyectos .rvt abiertos recientemente en Revit. Puede buscar por nombre con el parámetro 'search'.",
       "category": "project",
@@ -303,13 +328,14 @@
     },
     {
       "name": "get_active_view_elements",
-      "description": "Devuelve elementos visibles en la vista activa. Úsalo para frases como 'esta pantalla', 'vista actual', 'estas cotas' o 'estas anotaciones'. Puede filtrar por categoría y limitar resultados.",
+      "description": "Devuelve elementos visibles en una vista. Úsalo para frases como 'esta pantalla', 'vista actual', 'estas cotas' o 'estas anotaciones'. Puede recibir view_id para no depender de la vista activa.",
       "category": "inspection",
       "risk": "low",
       "tags": ["active view", "vista activa", "pantalla actual", "current view", "visible elements", "dimensions", "cotas", "annotations", "anotaciones"],
       "input_schema": {
         "type": "object",
         "properties": {
+          "view_id": { "type": "number", "description": "ID de la vista a inspeccionar (opcional, usa la activa)." },
           "category": { "type": "string", "description": "Filtro opcional por categoría o alias común. Ej: 'dimensions', 'cotas', 'text notes'." },
           "limit": { "type": "integer", "description": "Máximo de resultados a devolver (default 200)." }
         },
@@ -430,13 +456,14 @@
     },
     {
       "name": "create_dimension",
-      "description": "Crea una cota en la vista activa entre 2+ elementos. dimension_type: 'aligned' (defecto, perpendicular a caras — usar en plantas), 'horizontal' (solo eje X), 'vertical' (solo eje Y). offset_mm: distancia positiva = arriba/derecha (defecto 1200).",
+      "description": "Crea una cota en una vista entre 2+ elementos. Acepta view_id opcional para no depender de la vista activa. dimension_type: 'aligned' (defecto, perpendicular a caras — usar en plantas), 'horizontal' (solo eje X), 'vertical' (solo eje Y). offset_mm: distancia positiva = arriba/derecha (defecto 1200).",
       "category": "annotation",
       "risk": "medium",
       "tags": ["dimension", "cota", "acotar", "medir"],
       "input_schema": {
         "type": "object",
         "properties": {
+          "view_id": { "type": "number", "description": "ID de la vista destino (opcional, usa la activa)." },
           "element_ids": { "type": "array", "items": { "type": "number" } },
           "dimension_type": { "type": "string", "enum": ["aligned", "horizontal", "vertical"], "default": "aligned" },
           "offset_mm": { "type": "number", "default": 1200 }
@@ -446,13 +473,14 @@
     },
     {
       "name": "auto_dimension_walls",
-      "description": "Crea cotas automáticas para todas las paredes de la vista activa. Agrupa paredes por orientación (horizontal/vertical) y genera una cadena de cotas por grupo usando las caras exteriores. offset_mm controla la distancia de la línea de cota al borde del conjunto (defecto 1500).",
+      "description": "Crea cotas automáticas para todas las paredes de una vista. Acepta view_id opcional para no depender de la vista activa. Agrupa paredes por orientación (horizontal/vertical) y genera una cadena de cotas por grupo usando las caras exteriores. offset_mm controla la distancia de la línea de cota al borde del conjunto (defecto 1500).",
       "category": "annotation",
       "risk": "medium",
       "tags": ["auto dimension", "acotar paredes", "dimensionar", "cotas automáticas", "dimension walls", "anotar"],
       "input_schema": {
         "type": "object",
         "properties": {
+          "view_id": { "type": "number", "description": "ID de la vista destino (opcional, usa la activa)." },
           "offset_mm": { "type": "number", "default": 1500, "description": "Distancia en mm desde el borde del conjunto de paredes hasta la línea de cota." }
         },
         "required": []
@@ -460,11 +488,11 @@
     },
     {
       "name": "create_text_note",
-      "description": "Crea una nota de texto en la vista activa.",
+      "description": "Crea una nota de texto en una vista. Acepta view_id opcional para no depender de la vista activa.",
       "category": "annotation",
       "risk": "medium",
       "tags": ["text", "texto", "nota", "note"],
-      "input_schema": { "type": "object", "properties": { "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "text": { "type": "string" } }, "required": ["x_mm", "y_mm", "text"] }
+      "input_schema": { "type": "object", "properties": { "view_id": { "type": "number", "description": "ID de la vista destino (opcional, usa la activa)." }, "x_mm": { "type": "number" }, "y_mm": { "type": "number" }, "text": { "type": "string" } }, "required": ["x_mm", "y_mm", "text"] }
     },
     {
       "name": "create_tag",
@@ -476,11 +504,11 @@
     },
     {
       "name": "create_sheet",
-      "description": "Crea una nueva lámina (ViewSheet) usando el primer cajetín cargado.",
+      "description": "Crea una nueva lámina (ViewSheet). Puede usar un cajetín específico por id o nombre; si no se indica, usa el primer cajetín cargado.",
       "category": "documentation",
       "risk": "medium",
       "tags": ["sheet", "lámina", "plano", "drawing"],
-      "input_schema": { "type": "object", "properties": { "number": { "type": "string" }, "name": { "type": "string" } }, "required": ["number", "name"] }
+      "input_schema": { "type": "object", "properties": { "number": { "type": "string" }, "name": { "type": "string" }, "title_block_id": { "type": "number", "description": "ID del cajetín a usar (opcional)." }, "title_block_name": { "type": "string", "description": "Nombre o coincidencia parcial del cajetín (opcional, ej: 'A3 vacío')." } }, "required": ["number", "name"] }
     },
     {
       "name": "place_view_on_sheet",
@@ -663,13 +691,14 @@
     },
     {
       "name": "auto_interior_dimensions",
-      "description": "Crea cotas interiores (luz de habitación) en la vista activa. Para cada habitación detectada genera una cota horizontal y una vertical que miden la luz interior entre muros. Complementa auto_dimension_walls que solo hace las exteriores.",
+      "description": "Crea cotas interiores (luz de habitación) en una vista. Acepta view_id opcional para no depender de la vista activa. Para cada habitación detectada genera una cota horizontal y una vertical que miden la luz interior entre muros. Complementa auto_dimension_walls que solo hace las exteriores.",
       "category": "annotation",
       "risk": "medium",
       "tags": ["cotas interiores", "interior dimensions", "luz habitación", "dimensión interior", "acotado automático"],
       "input_schema": {
         "type": "object",
         "properties": {
+          "view_id": { "type": "number", "description": "ID de la vista destino (opcional, usa la activa)." },
           "level_name": { "type": "string", "description": "Filtrar habitaciones por nivel (opcional)." }
         },
         "required": []
@@ -1230,7 +1259,7 @@
     },
     {
       "name": "create_spot_elevation",
-      "description": "Crea una cota de nivel (spot elevation) en una vista de planta que muestra la elevación absoluta de un punto del modelo.",
+      "description": "Crea una cota de nivel (spot elevation) en una vista de planta que muestra la elevación absoluta de un punto del modelo. Busca primero en suelos y, si no hay, en cubiertas visibles cerca del punto.",
       "category": "annotation",
       "risk": "medium",
       "tags": ["cota nivel", "spot elevation", "elevación punto", "cota absoluta", "nivel suelo"],

@@ -6,10 +6,11 @@ using RevitMcp.AddIn.Dispatching;
 namespace RevitMcp.AddIn.Commands;
 
 /// <summary>
-/// Crea cotas automáticas para todas las paredes de la vista activa.
+/// Crea cotas automáticas para todas las paredes de una vista.
 /// Separa las paredes en horizontales (corren en X) y verticales (corren en Y),
 /// y genera una cadena de cotas por cada grupo usando las caras exteriores.
 /// offset_mm controla la distancia de la línea de cota al borde del conjunto (defecto 1500 mm).
+/// view_id es opcional; si se omite usa la vista activa.
 /// </summary>
 public sealed class AutoDimensionWallsCommand : IRevitCommand
 {
@@ -23,11 +24,11 @@ public sealed class AutoDimensionWallsCommand : IRevitCommand
         var uiDoc = application.ActiveUIDocument
             ?? throw new InvalidOperationException("No active document.");
         var doc = uiDoc.Document;
-        var view = uiDoc.ActiveView;
+        var view = ResolveTargetView(doc, uiDoc, arguments);
 
         if (!view.CanBePrinted)
             throw new InvalidOperationException(
-                "La vista activa no acepta cotas. Cambia a planta, corte o alzado.");
+                "La vista destino no acepta cotas. Usa planta, corte o alzado.");
 
         var offsetMm = arguments.TryGetProperty("offset_mm", out var om) ? om.GetDouble() : 1500.0;
         var offsetFt = offsetMm / MmPerFoot;
@@ -70,6 +71,8 @@ public sealed class AutoDimensionWallsCommand : IRevitCommand
         return new
         {
             status        = created.Count > 0 ? "done" : "no_dimensions_created",
+            view_id       = view.Id.Value,
+            view_name     = view.Name,
             created_count = created.Count,
             dimension_ids = created,
             wall_count    = walls.Count,
@@ -77,6 +80,19 @@ public sealed class AutoDimensionWallsCommand : IRevitCommand
             horizontal_walls_dimensioned = horizontalWalls.Count,
             warnings = warnings.Count > 0 ? warnings : null
         };
+    }
+
+    private static View ResolveTargetView(Document doc, UIDocument uiDoc, JsonElement arguments)
+    {
+        if (arguments.TryGetProperty("view_id", out var viewIdProp)
+            && viewIdProp.ValueKind is JsonValueKind.Number)
+        {
+            var viewId = new ElementId(viewIdProp.GetInt64());
+            return doc.GetElement(viewId) as View
+                ?? throw new InvalidOperationException($"view_id {viewIdProp.GetInt64()} no corresponde a una vista.");
+        }
+
+        return uiDoc.ActiveView ?? throw new InvalidOperationException("No active view.");
     }
 
     // ── Construcción de la cadena de cotas ──────────────────────────────────
