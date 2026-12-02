@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Define las herramientas que se exponen al modelo. Bajo el patrón

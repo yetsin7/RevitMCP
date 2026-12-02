@@ -1,6 +1,6 @@
 using Autodesk.Revit.DB;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Cola de una sola entrada para activar una vista en el siguiente ciclo Idling.

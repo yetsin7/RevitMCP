@@ -2,7 +2,7 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Carga el catálogo único de herramientas (<c>tools_catalog.json</c>
@@ -13,7 +13,7 @@ namespace RevitMcp.AddIn.Chat;
 /// </summary>
 public sealed class ToolCatalog
 {
-    private const string ResourceName = "RevitMcp.AddIn.Resources.tools_catalog.json";
+    private const string ResourceName = "McpYet.AddIn.Resources.tools_catalog.json";
     private const int DefaultMaxResults = 5;
 
     private readonly List<ToolEntry> _tools;

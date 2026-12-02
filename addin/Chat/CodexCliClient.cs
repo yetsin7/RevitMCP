@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Backend que usa Codex CLI con la sesión OpenAI guardada en la laptop.

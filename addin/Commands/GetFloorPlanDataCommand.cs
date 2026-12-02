@@ -2,9 +2,9 @@ using System.Text.Json;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 using Autodesk.Revit.UI;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 // Devuelve un snapshot estructurado de la planta de un nivel: muros, puertas,
 // ventanas y rooms. Pensado para que la IA entienda el layout completo sin

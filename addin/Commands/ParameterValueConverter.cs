@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Autodesk.Revit.DB;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Convierte valores JSON a tipos de parámetro de Revit, incluyendo

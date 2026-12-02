@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>MCP Yet Bridge</Name>
+    <Assembly>McpYet.AddIn.dll</Assembly>
+    <AddInId>8A4E3B1C-7F29-4A5D-9E6B-1C2D3E4F5A6B</AddInId>
+    <FullClassName>McpYet.AddIn.McpYetApplication</FullClassName>
+    <VendorId>YET</VendorId>
+    <VendorDescription>MCP Yet — bridge between Revit and any MCP-compatible AI.</VendorDescription>
+  </AddIn>
+</RevitAddIns>

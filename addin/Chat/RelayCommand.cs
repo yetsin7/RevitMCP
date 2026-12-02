@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Implementación mínima de ICommand para enlaces WPF.</summary>
 internal sealed class RelayCommand : ICommand

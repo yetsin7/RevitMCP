@@ -17,7 +17,7 @@ cd addin
 dotnet build -c Release
 ```
 
-El target de MSBuild `DeployAddin` copia automáticamente tanto la DLL compilada como `RevitMcp.addin` a:
+El target de MSBuild `DeployAddin` copia automáticamente tanto la DLL compilada como `McpYet.addin` a:
 
 ```
 %AppData%\Autodesk\Revit\Addins\2027\
@@ -116,4 +116,4 @@ mcphost -m ollama:qwen2.5-coder:14b
 
 **`create_wall` falla con "No hay documento activo".** Abre o crea un proyecto primero (usa las herramientas `new_project` u `open_project`).
 
-**Error de compilación que menciona RevitAPI.dll.** `RevitMcp.AddIn.csproj` busca Revit en `%ProgramW6432%\Autodesk\Revit 2027\`. Si lo instalaste en otra ruta, edita la propiedad `<RevitInstallPath>` en el `.csproj`.
+**Error de compilación que menciona RevitAPI.dll.** `McpYet.AddIn.csproj` busca Revit en `%ProgramW6432%\Autodesk\Revit 2027\`. Si lo instalaste en otra ruta, edita la propiedad `<RevitInstallPath>` en el `.csproj`.

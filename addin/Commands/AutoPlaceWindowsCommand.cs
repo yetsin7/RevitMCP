@@ -2,9 +2,9 @@ using System.Text.Json;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Structure;
 using Autodesk.Revit.UI;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Coloca automáticamente una ventana en el centro de cada muro indicado.

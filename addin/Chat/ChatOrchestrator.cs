@@ -1,7 +1,7 @@
 using System.Text.Json;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Orquesta una vuelta del chat con patrón <b>search + execute</b>:

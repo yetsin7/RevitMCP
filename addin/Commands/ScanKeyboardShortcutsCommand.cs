@@ -2,9 +2,9 @@ using System.IO;
 using System.Text.Json;
 using System.Xml.Linq;
 using Autodesk.Revit.UI;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Lee el archivo KeyboardShortcuts.xml del perfil del usuario en Revit

@@ -1,4 +1,4 @@
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Contrato opcional para backends que reportan progreso en tiempo real.</summary>
 public interface IProgressReporting

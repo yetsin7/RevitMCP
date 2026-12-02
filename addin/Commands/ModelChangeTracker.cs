@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 // Registra mutaciones del modelo Revit para activar capturas automáticas
 // y rastrea las imágenes exportadas para eliminarlas al cerrar Revit.

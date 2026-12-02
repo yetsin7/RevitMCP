@@ -1,6 +1,6 @@
 using Autodesk.Revit.UI;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Identificadores estables del DockablePane de Revit AI.</summary>
 public static class ChatPaneIds

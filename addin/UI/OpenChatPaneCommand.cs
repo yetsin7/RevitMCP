@@ -1,9 +1,9 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using RevitMcp.AddIn.Chat;
+using McpYet.AddIn.Chat;
 
-namespace RevitMcp.AddIn.UI;
+namespace McpYet.AddIn.UI;
 
 /// <summary>
 /// Comando externo asociado al botón "Revit AI" de la cinta. Alterna la

@@ -1,11 +1,11 @@
 {
-  "name": "revit-mcp-server",
+  "name": "mcp-yet-server",
   "version": "0.1.0",
   "description": "MCP server that bridges AI clients to a Revit add-in over local HTTP.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "revit-mcp-server": "dist/index.js"
+    "mcp-yet-server": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",

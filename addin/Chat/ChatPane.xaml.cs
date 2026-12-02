@@ -9,7 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Coordina atajos, botones y adjuntos del panel de chat.</summary>
 public partial class ChatPane : UserControl

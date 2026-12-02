@@ -1,6 +1,6 @@
 using Autodesk.Revit.DB;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Utilidades para colocar elementos alojados sobre muros con puntos

@@ -1,7 +1,7 @@
 using System.IO;
 using Autodesk.Revit.DB;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Construye el contenido estándar de una plantilla de Revit:

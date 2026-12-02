@@ -1,6 +1,6 @@
 using Autodesk.Revit.UI;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Provider que Revit consulta para construir el panel anclable. Se

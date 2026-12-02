@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Suaviza respuestas del modelo para que la UI no muestre notación rara

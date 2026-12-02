@@ -1,4 +1,4 @@
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Representa un archivo adjunto pendiente de enviar al modelo.</summary>
 public sealed record ChatAttachment(string FilePath, string DisplayName, ChatAttachmentKind Kind)

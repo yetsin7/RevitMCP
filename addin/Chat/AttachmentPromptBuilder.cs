@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using UglyToad.PdfPig;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Convierte adjuntos en contexto textual útil para el prompt.</summary>
 public static class AttachmentPromptBuilder

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Duplica un tipo de muro existente y modifica el grosor total de la

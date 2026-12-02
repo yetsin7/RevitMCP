@@ -2,9 +2,9 @@ using System.IO;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Http;
+namespace McpYet.AddIn.Http;
 
 /// <summary>
 /// Servidor HTTP minimalista basado en <see cref="HttpListener"/> que

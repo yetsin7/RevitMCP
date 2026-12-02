@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using RevitMcp.AddIn.Dispatching;
+using McpYet.AddIn.Dispatching;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Guarda el documento activo. Si se indica <c>path</c>, hace SaveAs a

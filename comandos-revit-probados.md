@@ -1,4 +1,4 @@
-# Comandos Revit MCP — Probados y Validados
+# Comandos MCP Yet — Probados y Validados
 
 Registro en tiempo real de comandos ejecutados durante el modelado de **Casa El Guanacaste**.
 Cada entrada documenta: comando usado, parámetros exactos, resultado, y si requirió corrección.

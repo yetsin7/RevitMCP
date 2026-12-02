@@ -7,8 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>RevitMcp.AddIn</AssemblyName>
-    <RootNamespace>RevitMcp.AddIn</RootNamespace>
+    <AssemblyName>McpYet.AddIn</AssemblyName>
+    <RootNamespace>McpYet.AddIn</RootNamespace>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -49,7 +49,7 @@
   <!-- Catálogo único de herramientas. Lo lee ToolCatalog en runtime. -->
   <ItemGroup>
     <EmbeddedResource Include="..\tools_catalog.json">
-      <LogicalName>RevitMcp.AddIn.Resources.tools_catalog.json</LogicalName>
+      <LogicalName>McpYet.AddIn.Resources.tools_catalog.json</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 
@@ -69,7 +69,7 @@
           DestinationFolder="$(RevitAddinsPath)"
           Condition="Exists('$(TargetDir)$(AssemblyName).pdb')"
           ContinueOnError="WarnAndContinue" />
-    <Copy SourceFiles="$(MSBuildProjectDirectory)\RevitMcp.addin"
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\McpYet.addin"
           DestinationFolder="$(RevitAddinsPath)"
           ContinueOnError="WarnAndContinue" />
     <Message Text="✓ Revit add-in deployed to $(RevitAddinsPath)" Importance="high" />

@@ -1,4 +1,4 @@
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Encola parámetros de creación de habitaciones para ejecutarlos en OnIdling,

@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Almacena el path del documento Revit activo.

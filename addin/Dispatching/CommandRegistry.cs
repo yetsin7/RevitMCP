@@ -1,4 +1,4 @@
-namespace RevitMcp.AddIn.Dispatching;
+namespace McpYet.AddIn.Dispatching;
 
 /// <summary>
 /// Registro de comandos disponibles. Mantiene un diccionario nombre → comando

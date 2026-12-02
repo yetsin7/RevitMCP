@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Autodesk.Revit.UI;
 
-namespace RevitMcp.AddIn.Dispatching;
+namespace McpYet.AddIn.Dispatching;
 
 /// <summary>
 /// Manejador de eventos externos de Revit. Cada vez que el servidor HTTP
@@ -92,5 +92,5 @@ public sealed class CommandDispatcher : IExternalEventHandler
     }
 
     /// <summary>Nombre humano del handler, mostrado en logs de Revit.</summary>
-    public string GetName() => "Revit MCP Dispatcher";
+    public string GetName() => "MCP Yet Dispatcher";
 }

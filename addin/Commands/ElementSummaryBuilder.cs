@@ -1,6 +1,6 @@
 using Autodesk.Revit.DB;
 
-namespace RevitMcp.AddIn.Commands;
+namespace McpYet.AddIn.Commands;
 
 /// <summary>
 /// Construye etiquetas legibles para que la IA no tenga que mostrar solo

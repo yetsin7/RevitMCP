@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Autodesk.Revit.UI;
 
-namespace RevitMcp.AddIn.Dispatching;
+namespace McpYet.AddIn.Dispatching;
 
 /// <summary>
 /// Contrato común para todos los comandos del bridge. Cada comando se

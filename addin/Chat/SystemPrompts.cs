@@ -1,4 +1,4 @@
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Prompts compartidos por todos los backends. Centralizar aquí evita

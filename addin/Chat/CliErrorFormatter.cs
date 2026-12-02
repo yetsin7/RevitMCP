@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Convierte errores verbosos de CLIs en mensajes legibles para el chat.

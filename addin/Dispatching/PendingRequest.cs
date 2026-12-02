@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Dispatching;
+namespace McpYet.AddIn.Dispatching;
 
 /// <summary>
 /// Representa una solicitud pendiente de ejecución en el hilo principal

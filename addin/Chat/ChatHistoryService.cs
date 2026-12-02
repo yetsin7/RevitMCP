@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Mensaje guardado en el historial (rol + texto).</summary>
 public sealed record SavedChatMessage(string Role, string Text);

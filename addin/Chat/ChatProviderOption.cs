@@ -1,4 +1,4 @@
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>Opción visible en el selector de proveedor/modelo.</summary>
 public sealed record ChatProviderOption(ChatProvider Provider, string DisplayName, bool RequiresApiKey)

@@ -27,7 +27,7 @@ function getCatalog(): ToolCatalog {
 }
 
 const server = new McpServer({
-  name: "revit-mcp",
+  name: "mcp-yet",
   version: "0.3.0",
 });
 
@@ -93,5 +93,5 @@ await server.connect(transport);
 
 // Pista para diagnóstico cuando el server arranca con --debug.
 if (process.env.DEBUG) {
-  console.error(`Revit MCP server up. Catalog has ${getCatalog().count} tools.`);
+  console.error(`MCP Yet server up. Catalog has ${getCatalog().count} tools.`);
 }

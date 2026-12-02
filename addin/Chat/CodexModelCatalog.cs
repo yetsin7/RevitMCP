@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Lee los modelos visibles de la sesion local de Codex para no inventar

@@ -166,7 +166,7 @@ set_project_info
   "project_name": "Casa 100m2 IA",
   "client_name": "Cliente",
   "address": "Pendiente",
-  "designer": "AI Revit MCP",
+  "designer": "AI MCP Yet",
   "status": "Concept Design"
 }
 ```

@@ -7,12 +7,12 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
-using RevitMcp.AddIn.Chat;
-using RevitMcp.AddIn.Commands;
-using RevitMcp.AddIn.Dispatching;
-using RevitMcp.AddIn.Http;
+using McpYet.AddIn.Chat;
+using McpYet.AddIn.Commands;
+using McpYet.AddIn.Dispatching;
+using McpYet.AddIn.Http;
 
-namespace RevitMcp.AddIn;
+namespace McpYet.AddIn;
 
 /// <summary>
 /// Punto de entrada del add-in. Implementa <see cref="IExternalApplication"/>
@@ -20,13 +20,13 @@ namespace RevitMcp.AddIn;
 /// registra el <see cref="ExternalEvent"/> que ejecuta los comandos en el
 /// hilo principal de Revit.
 /// </summary>
-public sealed class RevitMcpApplication : IExternalApplication
+public sealed class McpYetApplication : IExternalApplication
 {
     private const int DefaultPort = 8765;
 
     private HttpServer? _httpServer;
     private CommandDispatcher? _dispatcher;
-    private static RevitMcpApplication? _current;
+    private static McpYetApplication? _current;
     private static Autodesk.Revit.DB.Document? _lastActiveDoc;
 
     // true mientras OnIdling ejecuta creación de habitaciones — permite auto-cerrar diálogos
@@ -81,7 +81,7 @@ public sealed class RevitMcpApplication : IExternalApplication
         }
         catch (Exception ex)
         {
-            TaskDialog.Show("Revit MCP", $"Failed to start MCP bridge:\n{ex.Message}");
+            TaskDialog.Show("MCP Yet", $"Failed to start MCP bridge:\n{ex.Message}");
             return Result.Failed;
         }
     }
@@ -94,13 +94,13 @@ public sealed class RevitMcpApplication : IExternalApplication
     private static void CreateRibbonUi(UIControlledApplication application)
     {
         var panel = application.CreateRibbonPanel("MCP");
-        var assemblyPath = typeof(RevitMcpApplication).Assembly.Location;
+        var assemblyPath = typeof(McpYetApplication).Assembly.Location;
 
         var statusButton = new PushButtonData(
-            name: "RevitMcpStatus",
+            name: "McpYetStatus",
             text: "Activo",
             assemblyName: assemblyPath,
-            className: "RevitMcp.AddIn.UI.StatusCommand")
+            className: "McpYet.AddIn.UI.StatusCommand")
         {
             ToolTip = "Bridge MCP activo en http://127.0.0.1:8765",
             LongDescription =
@@ -109,8 +109,8 @@ public sealed class RevitMcpApplication : IExternalApplication
                 "reinicia Revit."
         };
 
-        var largeIcon = LoadEmbeddedIcon("RevitMcp.AddIn.Resources.mcp_active_32.png");
-        var smallIcon = LoadEmbeddedIcon("RevitMcp.AddIn.Resources.mcp_active_16.png");
+        var largeIcon = LoadEmbeddedIcon("McpYet.AddIn.Resources.mcp_active_32.png");
+        var smallIcon = LoadEmbeddedIcon("McpYet.AddIn.Resources.mcp_active_16.png");
         if (largeIcon is not null) statusButton.LargeImage = largeIcon;
         if (smallIcon is not null) statusButton.Image = smallIcon;
 
@@ -119,7 +119,7 @@ public sealed class RevitMcpApplication : IExternalApplication
             name: "RevitAIChat",
             text: "Revit AI",
             assemblyName: assemblyPath,
-            className: "RevitMcp.AddIn.UI.OpenChatPaneCommand")
+            className: "McpYet.AddIn.UI.OpenChatPaneCommand")
         {
             ToolTip = "Abre el panel de chat con la IA dentro de Revit.",
             LongDescription =

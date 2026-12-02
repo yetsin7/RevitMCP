@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>ViewModel del panel Revit AI — conversación, selección de modelo y estado de ejecución.</summary>
 public sealed class ChatViewModel : INotifyPropertyChanged

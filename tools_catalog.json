@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "description": "Catálogo único de herramientas Revit MCP. Lo leen tanto el servidor TypeScript (modo externo) como el add-in C# (chat interno Revit AI). El campo 'risk' clasifica el impacto: low = solo lectura, medium = crear elementos, high = modificar/borrar/exportar — la IA debe pedir confirmación explícita antes de ejecutar high.",
+  "description": "Catálogo único de herramientas MCP Yet. Lo leen tanto el servidor TypeScript (modo externo) como el add-in C# (chat interno Revit AI). El campo 'risk' clasifica el impacto: low = solo lectura, medium = crear elementos, high = modificar/borrar/exportar — la IA debe pedir confirmación explícita antes de ejecutar high.",
   "tools": [
     {
       "name": "ping",

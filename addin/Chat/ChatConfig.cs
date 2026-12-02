@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace RevitMcp.AddIn.Chat;
+namespace McpYet.AddIn.Chat;
 
 /// <summary>
 /// Proveedores disponibles para generar respuestas desde el panel.
